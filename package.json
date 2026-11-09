@@ -17,6 +17,7 @@
     "@astrojs/mdx": "^8.1.2",
     "@astrojs/sitemap": "^3.7.4",
     "@astrojs/starlight": "^0.42.9",
+    "@supabase/supabase-js": "^2.119.0",
     "@tailwindcss/vite": "^4.3.4",
     "astro": "^7.4.6",
     "clipboard": "^2.0.11",

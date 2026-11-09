@@ -1,0 +1,270 @@
+---
+import AdminLayout from '@/layouts/AdminLayout.astro';
+import { getCategories } from '@/utils/supabase';
+
+const categories = await getCategories();
+---
+
+<AdminLayout title="Andika Makala Mpya" activeNav="articles">
+  <div class="max-w-4xl space-y-6">
+    <div class="flex items-center justify-between border-b border-border pb-4">
+      <div>
+        <h1 class="text-2xl font-extrabold tracking-tight text-dark-green sm:text-3xl">
+          Andika Makala Mpya ya Afya
+        </h1>
+        <p class="mt-1 text-sm text-text-muted">
+          Jaza taarifa hapa chini ili kuhifadhi makala kwenye hifadhidata ya Supabase.
+        </p>
+      </div>
+
+      <a
+        href="/admin/articles"
+        class="rounded-xl border border-border bg-white px-3.5 py-2 text-xs font-bold text-text-muted hover:bg-primary-soft hover:text-dark-green transition"
+      >
+        ← Rudi Kwenye Orodha
+      </a>
+    </div>
+
+    {/* Form */}
+    <form id="create-article-form" class="space-y-6 rounded-2xl border border-border bg-white p-6 sm:p-8 shadow-xs">
+      <div class="grid grid-cols-1 gap-6 sm:grid-cols-2">
+        {/* Title */}
+        <div class="sm:col-span-2">
+          <label for="title" class="block text-sm font-bold text-text">
+            Kichwa cha Habari (Title) <span class="text-red-500">*</span>
+          </label>
+          <input
+            type="text"
+            id="title"
+            name="title"
+            required
+            placeholder="mf. Faida za Kunywa Maji ya Kutosha Kila Siku"
+            class="mt-2 block w-full rounded-xl border border-border bg-bg px-4 py-3 text-sm text-text focus:border-accent focus:bg-white focus:outline-none focus:ring-2 focus:ring-accent/20"
+          />
+        </div>
+
+        {/* Slug */}
+        <div class="sm:col-span-2">
+          <label for="slug" class="block text-sm font-bold text-text">
+            Anwani ya Kiungo (Slug) <span class="text-red-500">*</span>
+          </label>
+          <div class="mt-2 flex rounded-xl border border-border bg-bg overflow-hidden">
+            <span class="flex items-center px-3 text-xs font-semibold text-text-muted bg-border/40">/blog/</span>
+            <input
+              type="text"
+              id="slug"
+              name="slug"
+              required
+              placeholder="faida-za-kunywa-maji"
+              class="block w-full bg-transparent px-4 py-3 text-sm text-text focus:outline-none"
+            />
+          </div>
+        </div>
+
+        {/* Category */}
+        <div>
+          <label for="category_id" class="block text-sm font-bold text-text">
+            Kundi la Afya (Category) <span class="text-red-500">*</span>
+          </label>
+          <select
+            id="category_id"
+            name="category_id"
+            required
+            class="mt-2 block w-full rounded-xl border border-border bg-bg px-4 py-3 text-sm text-text focus:border-accent focus:bg-white focus:outline-none focus:ring-2 focus:ring-accent/20"
+          >
+            <option value="">Chagua Kundi...</option>
+            {categories.map(cat => (
+              <option value={cat.id}>{cat.name}</option>
+            ))}
+          </select>
+        </div>
+
+        {/* Author Name */}
+        <div>
+          <label for="author_name" class="block text-sm font-bold text-text">
+            Jina la Mwandishi (Author) <span class="text-red-500">*</span>
+          </label>
+          <input
+            type="text"
+            id="author_name"
+            name="author_name"
+            required
+            value="Dkt. Sarah Mwangi"
+            class="mt-2 block w-full rounded-xl border border-border bg-bg px-4 py-3 text-sm text-text focus:border-accent focus:bg-white focus:outline-none focus:ring-2 focus:ring-accent/20"
+          />
+        </div>
+
+        {/* Featured Image URL */}
+        <div class="sm:col-span-2">
+          <label for="featured_image" class="block text-sm font-bold text-text">
+            Picha Kuu ya Makala (Featured Image URL)
+          </label>
+          <input
+            type="text"
+            id="featured_image"
+            name="featured_image"
+            placeholder="https://images.unsplash.com/... au jina la picha"
+            class="mt-2 block w-full rounded-xl border border-border bg-bg px-4 py-3 text-sm text-text focus:border-accent focus:bg-white focus:outline-none focus:ring-2 focus:ring-accent/20"
+          />
+        </div>
+
+        {/* Excerpt */}
+        <div class="sm:col-span-2">
+          <label for="excerpt" class="block text-sm font-bold text-text">
+            Muhtasari wa Makala (Excerpt) <span class="text-red-500">*</span>
+          </label>
+          <textarea
+            id="excerpt"
+            name="excerpt"
+            rows="2"
+            required
+            placeholder="Eleza kwa ufupi makala hii inahusu nini (itasomwa kwenye ukurasa wa orodha ya makala)..."
+            class="mt-2 block w-full rounded-xl border border-border bg-bg px-4 py-3 text-sm text-text focus:border-accent focus:bg-white focus:outline-none focus:ring-2 focus:ring-accent/20"
+          ></textarea>
+        </div>
+
+        {/* Full Content */}
+        <div class="sm:col-span-2">
+          <label for="content" class="block text-sm font-bold text-text">
+            Yaliyomo Kamili (Full Article Content) <span class="text-red-500">*</span>
+          </label>
+          <textarea
+            id="content"
+            name="content"
+            rows="10"
+            required
+            placeholder="Andika makala yako kamili hapa (inaweza kuwa maandishi ya kawaida, aya au Markdown)..."
+            class="mt-2 block w-full rounded-xl border border-border bg-bg px-4 py-3 text-sm text-text font-mono focus:border-accent focus:bg-white focus:outline-none focus:ring-2 focus:ring-accent/20"
+          ></textarea>
+        </div>
+
+        {/* Toggles */}
+        <div class="sm:col-span-2 flex flex-wrap gap-6 pt-2">
+          <label class="flex items-center gap-3 cursor-pointer">
+            <input
+              type="checkbox"
+              id="medically_reviewed"
+              name="medically_reviewed"
+              class="size-4.5 rounded text-dark-green focus:ring-accent"
+              checked
+            />
+            <span class="text-sm font-bold text-text">Imethibitishwa na Daktari (Medically Reviewed)</span>
+          </label>
+
+          <label class="flex items-center gap-3 cursor-pointer">
+            <input
+              type="checkbox"
+              id="is_featured"
+              name="is_featured"
+              class="size-4.5 rounded text-dark-green focus:ring-accent"
+            />
+            <span class="text-sm font-bold text-text">Weka Ukurasa wa Kwanza (Featured)</span>
+          </label>
+        </div>
+
+        {/* Status */}
+        <div>
+          <label for="status" class="block text-sm font-bold text-text">
+            Hali ya Kuchapisha (Status)
+          </label>
+          <select
+            id="status"
+            name="status"
+            class="mt-2 block w-full rounded-xl border border-border bg-bg px-4 py-3 text-sm text-text focus:border-accent focus:bg-white focus:outline-none focus:ring-2 focus:ring-accent/20"
+          >
+            <option value="published">Chapisha Moja kwa Moja (Published)</option>
+            <option value="draft">Hifadhi kama Rasimu (Draft)</option>
+          </select>
+        </div>
+      </div>
+
+      {/* Submit Button */}
+      <div class="flex items-center justify-end gap-3 border-t border-border pt-6">
+        <a
+          href="/admin/articles"
+          class="rounded-xl px-5 py-2.5 text-sm font-bold text-text-muted hover:bg-bg transition"
+        >
+          Ghairi
+        </a>
+        <button
+          type="submit"
+          id="submit-btn"
+          class="inline-flex items-center gap-2 rounded-xl bg-dark-green px-6 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-accent"
+        >
+          Hifadhi Makala (Save to Supabase)
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <script is:inline>
+    // Auto-generate slug from title
+    const titleInput = document.getElementById('title');
+    const slugInput = document.getElementById('slug');
+
+    titleInput?.addEventListener('input', (e) => {
+      const val = e.target.value;
+      slugInput.value = val
+        .toLowerCase()
+        .trim()
+        .replace(/[^\w\s-]/g, '')
+        .replace(/[\s_-]+/g, '-')
+        .replace(/^-+|-+$/g, '');
+    });
+
+    // Form submission directly to Supabase REST API
+    const form = document.getElementById('create-article-form');
+    const submitBtn = document.getElementById('submit-btn');
+    const supabaseUrl = 'https://rgbnwbeyrjxmgmamwdgd.supabase.co';
+    const supabaseKey = 'sb_secret_xv-VjfXbQRjdcqIV_QugyA_EKY-yChh';
+
+    form?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Inahifadhi kwenye Supabase...';
+
+      const formData = new FormData(form);
+      const payload = {
+        title: formData.get('title'),
+        slug: formData.get('slug'),
+        category_id: formData.get('category_id'),
+        author_name: formData.get('author_name'),
+        featured_image: formData.get('featured_image') || null,
+        excerpt: formData.get('excerpt'),
+        content: formData.get('content'),
+        medically_reviewed: formData.get('medically_reviewed') === 'on',
+        is_featured: formData.get('is_featured') === 'on',
+        status: formData.get('status'),
+        published_at: formData.get('status') === 'published' ? new Date().toISOString() : null,
+      };
+
+      try {
+        const res = await fetch(`${supabaseUrl}/rest/v1/articles`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'apikey': supabaseKey,
+            'Authorization': `Bearer ${supabaseKey}`,
+            'Prefer': 'return=representation'
+          },
+          body: JSON.stringify(payload)
+        });
+
+        if (res.ok) {
+          alert('Makala imehifadhiwa vizuri kwenye Supabase!');
+          window.location.href = '/admin/articles';
+        } else {
+          const err = await res.json();
+          alert('Hitilafu: ' + (err.message || 'Haikuweza kuhifadhi.'));
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Hifadhi Makala (Save to Supabase)';
+        }
+      } catch (err) {
+        console.error(err);
+        alert('Hitilafu ya mtandao.');
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Hifadhi Makala (Save to Supabase)';
+      }
+    });
+  </script>
+</AdminLayout>
