@@ -836,6 +836,7 @@ const { initialArticle = null, supabaseUrl, supabaseKey } = Astro.props;
   const previewImageEl = document.getElementById('preview-image-el') as HTMLImageElement | null;
   const previewPlaceholder = document.getElementById('preview-image-placeholder');
   const publishCategorySelect = document.getElementById('publish-category') as HTMLSelectElement | null;
+  const publishFeatureSelect = document.getElementById('publish-feature') as HTMLSelectElement | null;
   const previewCategoryBadge = document.getElementById('preview-category-badge');
   const publishImageUrlInput = document.getElementById('publish-image-url') as HTMLInputElement | null;
   const publishSlugInput = document.getElementById('publish-slug') as HTMLInputElement | null;
@@ -870,6 +871,15 @@ const { initialArticle = null, supabaseUrl, supabaseKey } = Astro.props;
 
     if (initialArticle?.category_id && publishCategorySelect) {
       publishCategorySelect.value = initialArticle.category_id;
+    }
+
+    if (initialArticle?.tags && publishFeatureSelect) {
+      const matchFeat = Array.isArray(initialArticle.tags)
+        ? initialArticle.tags.find((t: string) => Array.from(publishFeatureSelect.options).some(o => o.value === t))
+        : null;
+      if (matchFeat) {
+        publishFeatureSelect.value = matchFeat;
+      }
     }
 
     publishModal?.classList.remove('hidden');
@@ -960,15 +970,30 @@ const { initialArticle = null, supabaseUrl, supabaseKey } = Astro.props;
     }
 
     const categoryId = publishCategorySelect?.value || initialArticle?.category_id || null;
+    if (!categoryId) {
+      alert('Tafadhali chagua Kundi la Afya (Category) kabla ya kuchapisha makala.');
+      if (publishNowBtn) {
+        publishNowBtn.disabled = false;
+        publishNowBtn.textContent = status === 'published' ? 'Publish Now' : 'Save Draft';
+      }
+      return;
+    }
+
+    const featureTag = publishFeatureSelect?.value.trim() || '';
     const authorName = publishAuthorInput?.value.trim() || initialArticle?.author_name || 'Dkt. Sarah Mwangi';
     const imageUrl = publishImageUrlInput?.value.trim() || initialArticle?.featured_image || null;
     const slug = publishSlugInput?.value.trim() || initialArticle?.slug;
     const medicallyReviewed = publishReviewedInput?.checked ?? true;
     const isFeatured = publishFeaturedInput?.checked ?? false;
 
-    const tags = publishTagsInput?.value
-      ? publishTagsInput.value.split(',').map((t) => t.trim()).filter(Boolean).slice(0, 5)
+    let tags = publishTagsInput?.value
+      ? publishTagsInput.value.split(',').map((t) => t.trim()).filter(Boolean)
       : [];
+
+    if (featureTag && !tags.includes(featureTag)) {
+      tags.unshift(featureTag);
+    }
+    tags = tags.slice(0, 5);
 
     const payload: Record<string, any> = {
       title,

@@ -1,22 +1,46 @@
 ---
 import MainLayout from '@/layouts/MainLayout.astro';
-import PrimaryCTA from '@components/ui/buttons/PrimaryCTA.astro';
 import CardProduct from '@components/ui/cards/CardProduct.astro';
 import FeaturesStatsAlt from '@components/sections/features/FeaturesStatsAlt.astro';
 import TestimonialsSectionAlt from '@components/sections/testimonials/TestimonialsSectionAlt.astro';
 import { entriesFor } from '@utils/content';
 import { getCopy } from '@/copy';
 import type { MarketingLocale } from '@utils/locale';
+import { getCategories, getPublishedArticles } from '@/utils/supabase';
 
-/** The products index in one locale. */
+/** The products index in one locale (Health Topics & Categories). */
 interface Props {
   locale: MarketingLocale;
 }
 
 const { locale } = Astro.props;
+const isSwahili = locale === 'sw';
 const copy = getCopy(locale).productsIndex;
 
-const products = await entriesFor('products', locale);
+// Fetch categories and published articles from Supabase
+const [categories, articles, products] = await Promise.all([
+  getCategories(),
+  getPublishedArticles(),
+  entriesFor('products', locale),
+]);
+
+// Map article counts per category
+const categoryArticleCounts: Record<string, number> = {};
+articles.forEach(art => {
+  if (art.category_id) {
+    categoryArticleCounts[art.category_id] = (categoryArticleCounts[art.category_id] || 0) + 1;
+  }
+});
+
+// Category curated icons map (clinical SVG icons instead of generic abbreviations)
+const categoryIconMap: Record<string, string> = {
+  'disease prevention': `<svg class="size-6 text-dark-green" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>`,
+  'fitness': `<svg class="size-6 text-dark-green" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6.5 6.5 11 11"/><path d="m21 21-1-1a5 5 0 0 0-7.07 0L12 20.93l-.93-.93a5 5 0 0 0-7.07 0L3 21"/><path d="m3 3 1 1a5 5 0 0 0 7.07 0L12 3.07l.93.93a5 5 0 0 0 7.07 0L21 3"/></svg>`,
+  'mental health': `<svg class="size-6 text-dark-green" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>`,
+  'nutrition': `<svg class="size-6 text-dark-green" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a9 9 0 0 1 9 9c0 4.97-4.03 9-9 9A9 9 0 0 1 3 11a9 9 0 0 1 9-9Z"/><path d="M12 7v5l3 3"/></svg>`,
+  'self-care': `<svg class="size-6 text-dark-green" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>`,
+  'wellness': `<svg class="size-6 text-dark-green" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>`,
+};
 
 const avatarSrcs = [
   'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?q=80&w=1374&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=facearea&facepad=2&w=320&h=320&q=80',
@@ -31,44 +55,174 @@ const testimonials = copy.testimonials.quotes.map((quote, index) => ({
 ---
 
 <MainLayout
-  title={copy.title}
-  description={copy.metaDescription}
-  ogTitle={copy.ogTitle}
+  title={isSwahili ? 'Mada za Afya na Makundi | HealthTalks' : copy.title}
+  description={isSwahili ? 'Chagua kundi la afya ili kusoma makala zilizothibitishwa kisayansi kuhusu lishe, moyo, uzazi, na kinga ya magonjwa.' : copy.metaDescription}
+  ogTitle={isSwahili ? 'Mada za Afya na Makundi | HealthTalks' : copy.ogTitle}
 >
-  <div class="mx-auto max-w-[85rem] px-4 py-10 sm:px-6 lg:px-8 lg:py-14 2xl:max-w-full">
-    <div class="mb-4 flex items-center justify-between gap-8 sm:mb-8 md:mb-12">
-      <div class="flex items-center gap-12">
-        <h1 class="text-2xl font-bold tracking-tight text-balance text-neutral-800 md:text-4xl md:leading-tight dark:text-neutral-200">
-          {copy.heading}
-        </h1>
-        {copy.subTitle && (
-          <p class="hidden max-w-(--breakpoint-sm) text-pretty text-neutral-600 md:block dark:text-neutral-400">
-            {copy.subTitle}
-          </p>
-        )}
+  <div class="mx-auto max-w-[85rem] px-4 py-10 sm:px-6 lg:px-8 lg:py-14 2xl:max-w-full space-y-12">
+    {/* Page Header */}
+    <div class="max-w-3xl">
+      <div class="inline-flex items-center gap-1.5 rounded-full border border-border bg-primary/20 px-3 py-1 text-xs font-bold text-dark-green mb-3">
+        <span class="size-2 rounded-full bg-accent"></span>
+        {isSwahili ? 'Makundi ya Afya & Mada Maalum' : 'Health Topics & Categories'}
       </div>
-      <PrimaryCTA
-        title={copy.customerStories}
-        url="#testimonials"
-        noArrow={true}
-      />
+      <h1 class="text-3xl font-extrabold tracking-tight text-dark-green sm:text-5xl">
+        {isSwahili ? 'Mada za Afya (Health Topics)' : copy.heading}
+      </h1>
+      <p class="mt-3 text-base sm:text-lg text-text-muted leading-relaxed">
+        {isSwahili
+          ? 'Gundua makala na miongozo yote ya afya iliyopangwa katika makundi maalum. Tembeza upande kuchagua mada inayokuvutia.'
+          : 'Browse through verified medical categories and click any topic to filter respective clinical articles.'}
+      </p>
     </div>
-    {/* Products alternate small / wide / wide / small so every row fills the 3-column grid. */}
-    <section class="grid grid-cols-1 gap-4 sm:grid-cols-3 md:gap-6 xl:gap-8">
-      {products.map((product, index) => (
-        <CardProduct
-          product={product}
-          wide={index % 4 === 1 || index % 4 === 2}
-        />
-      ))}
-    </section>
+
+    {/* Cool Floating Horizontal Carousel of Categories */}
+    {categories.length > 0 && (
+      <section class="space-y-4">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <h2 class="text-xl font-extrabold text-dark-green tracking-tight">
+              {isSwahili ? 'Makundi ya Afya (Health Categories)' : 'Explore Categories'}
+            </h2>
+            <span class="rounded-full bg-primary/20 px-2.5 py-0.5 text-xs font-bold text-dark-green">
+              {categories.length}
+            </span>
+          </div>
+
+          {/* Carousel Arrows */}
+          <div class="flex items-center gap-2">
+            <button
+              type="button"
+              id="cat-scroll-left"
+              class="flex size-9 items-center justify-center rounded-xl border border-border bg-white text-dark-green shadow-2xs hover:bg-primary/20 hover:border-dark-green transition cursor-pointer active:scale-95"
+              aria-label="Tembeza Kushoto"
+            >
+              <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <path d="m15 18-6-6 6-6"/>
+              </svg>
+            </button>
+            <button
+              type="button"
+              id="cat-scroll-right"
+              class="flex size-9 items-center justify-center rounded-xl border border-border bg-white text-dark-green shadow-2xs hover:bg-primary/20 hover:border-dark-green transition cursor-pointer active:scale-95"
+              aria-label="Tembeza Kulia"
+            >
+              <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <path d="m9 18 6-6-6-6"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        {/* Scrollable Container with Smooth Snap */}
+        <div
+          id="category-carousel-container"
+          class="flex items-stretch gap-5 overflow-x-auto pb-4 pt-2 scroll-smooth no-scrollbar snap-x snap-mandatory"
+          style="scrollbar-width: none; -ms-overflow-style: none;"
+        >
+          {categories.map((cat) => {
+            const count = categoryArticleCounts[cat.id] || 0;
+            const filterUrl = isSwahili ? `/blog?category=${cat.id}` : `/en/blog?category=${cat.id}`;
+            const normalizedName = cat.name.toLowerCase().trim();
+            const iconSvg = categoryIconMap[normalizedName] || `<svg class="size-6 text-dark-green" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>`;
+
+            return (
+              <a
+                href={filterUrl}
+                class="group relative flex w-[280px] sm:w-[320px] shrink-0 snap-start flex-col justify-between rounded-3xl border border-border/80 bg-white p-6 shadow-sm transition-all duration-300 hover:-translate-y-2 hover:border-accent hover:shadow-xl hover:shadow-dark-green/5 cursor-pointer overflow-hidden"
+              >
+                {/* Background Subtle Medical Accent Pattern */}
+                <div class="absolute -right-6 -bottom-6 size-24 rounded-full bg-primary/10 transition-transform duration-500 group-hover:scale-150"></div>
+
+                <div>
+                  {/* Top Row: Clean Clinical Icon + Count Pill */}
+                  <div class="flex items-center justify-between gap-3">
+                    <div class="flex size-12 items-center justify-center rounded-2xl bg-primary/20 border border-primary/40 group-hover:bg-dark-green group-hover:text-white group-hover:border-dark-green transition-all duration-300 shadow-2xs">
+                      <span class="group-hover:[&>svg]:text-white transition-colors">
+                        <Fragment set:html={iconSvg} />
+                      </span>
+                    </div>
+
+                    <span class="inline-flex items-center gap-1.5 rounded-full bg-neutral-100 px-3 py-1 text-xs font-bold text-dark-green border border-border/60 group-hover:bg-primary/30 group-hover:border-accent/40 transition">
+                      <span class="size-1.5 rounded-full bg-accent"></span>
+                      {count} {isSwahili ? 'Makala' : 'Articles'}
+                    </span>
+                  </div>
+
+                  {/* Title & Description */}
+                  <h3 class="mt-5 text-lg font-extrabold text-dark-green tracking-tight group-hover:text-accent transition">
+                    {cat.name}
+                  </h3>
+
+                  <p class="mt-2 text-xs sm:text-sm text-neutral-600 leading-relaxed line-clamp-2">
+                    {cat.description || (isSwahili ? 'Ushauri sahihi na miongozo ya kitabibu kutoka kwa wataalamu wa afya.' : 'Verified health guides and evidence-based articles.')}
+                  </p>
+                </div>
+
+                {/* Footer Action Pill */}
+                <div class="mt-6 flex items-center justify-between pt-4 border-t border-neutral-100 text-xs font-bold text-dark-green group-hover:text-accent transition">
+                  <span>{isSwahili ? 'Soma Makala' : 'View Articles'}</span>
+                  <div class="flex size-7 items-center justify-center rounded-full bg-neutral-100 text-dark-green group-hover:bg-dark-green group-hover:text-white transition-all">
+                    <svg class="size-3.5 transition-transform group-hover:translate-x-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                      <path d="M5 12h14" />
+                      <path d="m12 5 7 7-7 7" />
+                    </svg>
+                  </div>
+                </div>
+              </a>
+            );
+          })}
+        </div>
+      </section>
+    )}
+
+    {/* Existing Featured Educational Products / Topics Grid */}
+    {products.length > 0 && (
+      <section class="pt-6 space-y-4">
+        <div class="border-b border-border pb-3">
+          <h2 class="text-xl font-extrabold text-dark-green">
+            {isSwahili ? 'Miongozo Maalum ya Kiafya (Guides & Programs)' : 'Special Health Programs'}
+          </h2>
+        </div>
+
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-3 md:gap-6 xl:gap-8">
+          {products.map((product, index) => (
+            <CardProduct
+              product={product}
+              wide={index % 4 === 1 || index % 4 === 2}
+            />
+          ))}
+        </div>
+      </section>
+    )}
   </div>
+
+  {/* Client-side horizontal scroll buttons script */}
+  <script is:inline>
+    document.addEventListener('DOMContentLoaded', () => {
+      const container = document.getElementById('category-carousel-container');
+      const leftBtn = document.getElementById('cat-scroll-left');
+      const rightBtn = document.getElementById('cat-scroll-right');
+
+      if (!container) return;
+
+      leftBtn?.addEventListener('click', () => {
+        container.scrollBy({ left: -340, behavior: 'smooth' });
+      });
+
+      rightBtn?.addEventListener('click', () => {
+        container.scrollBy({ left: 340, behavior: 'smooth' });
+      });
+    });
+  </script>
+
   {/* Features statistics section */}
   <FeaturesStatsAlt
     title={copy.stats.title}
     subTitle={copy.stats.subTitle}
     benefits={copy.stats.benefits}
   />
+
   {/* Testimonials section */}
   <TestimonialsSectionAlt
     title={copy.testimonials.title}

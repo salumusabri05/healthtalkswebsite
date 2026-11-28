@@ -3,9 +3,10 @@ import '@styles/global.css';
 import EditorTopBar from '@/components/admin/editor/EditorTopBar.astro';
 import MediumEditor from '@/components/admin/editor/MediumEditor.astro';
 import PublishModal from '@/components/admin/editor/PublishModal.astro';
-import { getCategories } from '@/utils/supabase';
+import { getCategories, getFeatures } from '@/utils/supabase';
 
 const categories = await getCategories();
+const features = await getFeatures();
 const supabaseUrl = import.meta.env.PUBLIC_SUPABASE_URL || 'https://rgbnwbeyrjxmgmamwdgd.supabase.co';
 const supabaseKey = import.meta.env.PUBLIC_SUPABASE_ANON_KEY || import.meta.env.SUPABASE_SERVICE_ROLE_KEY || '';
 ---
@@ -34,6 +35,6 @@ const supabaseKey = import.meta.env.PUBLIC_SUPABASE_ANON_KEY || import.meta.env.
     <main class="w-full">
       <MediumEditor supabaseUrl={supabaseUrl} supabaseKey={supabaseKey} />
     </main>
-    <PublishModal categories={categories} />
+    <PublishModal categories={categories} features={features} />
   </body>
 </html>

@@ -38,6 +38,7 @@ export interface Article {
   views_count?: number;
   is_featured?: boolean;
   medically_reviewed?: boolean;
+  tags?: string[];
   published_at?: string;
   created_at: string;
   updated_at?: string;

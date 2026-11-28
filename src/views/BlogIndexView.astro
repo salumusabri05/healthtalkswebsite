@@ -7,7 +7,7 @@ import { entriesFor } from '@utils/content';
 import { getCopy } from '@/copy';
 import type { MarketingLocale } from '@utils/locale';
 import { localePath } from '@utils/locale';
-import { getPublishedArticles } from '@/utils/supabase';
+import { getPublishedArticles, getCategories, getFeatures, getCarouselImages } from '@/utils/supabase';
 
 /** The blog index (posts + insights) in one locale. */
 interface Props {
@@ -15,10 +15,18 @@ interface Props {
 }
 
 const { locale } = Astro.props;
+const isSwahili = locale === 'sw';
 const copy = getCopy(locale).blogIndex;
 
-// Fetch real articles from Supabase database
-const dbArticles = await getPublishedArticles();
+// Fetch real articles, categories, features, and carousel slides from Supabase database
+const [dbArticles, categories, features, carouselSlides] = await Promise.all([
+  getPublishedArticles(),
+  getCategories(),
+  getFeatures(),
+  getCarouselImages(),
+]);
+
+const activeSlides = carouselSlides.filter(s => s.status === 'active');
 
 // Fallback markdown posts
 const blogPosts = await entriesFor('blog', locale);
@@ -29,150 +37,439 @@ const [featuredArticle, ...otherArticles] = dbArticles;
 ---
 
 <MainLayout
-  title={locale === 'sw' ? 'Makala na Blog ya Afya' : copy.title}
-  description={locale === 'sw' ? 'Gundua makala za kitaalamu za afya, lishe bora, uzazi, na mtindo wa maisha zilizothibitishwa kisayansi.' : copy.metaDescription}
-  ogTitle={locale === 'sw' ? 'Makala na Ushauri wa Afya | HealthTalks' : copy.ogTitle}
+  title={isSwahili ? 'Makala na Blog ya Afya' : copy.title}
+  description={isSwahili ? 'Gundua makala za kitaalamu za afya, lishe bora, uzazi, na mtindo wa maisha zilizothibitishwa kisayansi.' : copy.metaDescription}
+  ogTitle={isSwahili ? 'Makala na Ushauri wa Afya | HealthTalks' : copy.ogTitle}
 >
-  <section class="mx-auto max-w-[85rem] space-y-6 px-4 pt-12 sm:px-6 lg:px-8 2xl:max-w-full">
-    {/* Page header */}
+  <div class="mx-auto max-w-[85rem] px-4 pt-10 sm:px-6 lg:px-8 2xl:max-w-full space-y-10">
+    {/* Page Header */}
     <div class="mx-auto max-w-3xl text-left sm:text-center">
-      <div class="inline-flex items-center gap-1.5 rounded-full border border-border bg-primary-soft px-3 py-1 text-xs font-bold text-dark-green mb-3">
-        <span class="size-1.5 rounded-full bg-accent"></span>
-        {locale === 'sw' ? 'Makala Zilizothibitishwa Kisayansi' : 'Evidence-Based Health Articles'}
+      <div class="inline-flex items-center gap-1.5 rounded-full border border-border bg-primary/20 px-3.5 py-1 text-xs font-bold text-dark-green mb-3">
+        <span class="size-2 rounded-full bg-accent"></span>
+        {isSwahili ? 'Makala Zilizothibitishwa Kisayansi' : 'Evidence-Based Health Articles'}
       </div>
       <h1 class="block text-3xl font-extrabold tracking-tight text-dark-green sm:text-5xl lg:text-6xl">
-        {locale === 'sw' ? 'Makala & Blog ya Afya' : copy.heading}
+        {isSwahili ? 'Makala & Elimu ya Afya' : copy.heading}
       </h1>
 
       <p class="mt-4 text-base sm:text-lg text-text-muted leading-relaxed">
-        {locale === 'sw'
-          ? 'Pata mwongozo sahihi wa kiafya kutoka kwa madaktari na wataalamu wetu kuhusu lishe, kinga ya magonjwa, na uzima.'
+        {isSwahili
+          ? 'Pata mwongozo sahihi wa kiafya kutoka kwa madaktari na wataalamu wetu kuhusu lishe, kinga ya magonjwa, na ustawi wa jamii.'
           : copy.subTitle}
       </p>
     </div>
-  </section>
 
-  {/* Real Articles from Database Section */}
-  {dbArticles.length > 0 ? (
-    <section class="mx-auto max-w-[85rem] px-4 py-8 sm:px-6 lg:px-8 2xl:max-w-full space-y-10">
-      {/* Featured Headline Article */}
-      {featuredArticle && (
-        <div class="overflow-hidden rounded-3xl border border-border bg-white shadow-sm transition-all duration-300 hover:border-accent/40 hover:shadow-md">
-          <div class="grid grid-cols-1 lg:grid-cols-12 gap-0 items-center">
-            <div class="lg:col-span-7 aspect-[16/10] sm:aspect-[16/9] w-full overflow-hidden bg-primary-soft/40 relative">
-              {featuredArticle.featured_image ? (
+    {/* Dynamic Carousel Slides Banner */}
+    {activeSlides.length > 0 && (
+      <div class="relative overflow-hidden rounded-3xl border border-border bg-dark-green shadow-xl">
+        <div id="blog-carousel" class="relative w-full overflow-hidden">
+          <div id="carousel-track" class="flex transition-transform duration-500 ease-out">
+            {activeSlides.map((slide, idx) => (
+              <div class="w-full shrink-0 relative min-h-[300px] sm:min-h-[380px] lg:min-h-[420px] flex items-center">
+                {/* Background Image */}
                 <img
-                  src={featuredArticle.featured_image}
-                  alt={featuredArticle.title}
-                  class="size-full object-cover transition duration-500 hover:scale-103"
-                  loading="eager"
-                  onerror="this.onerror=null; this.src='/images/healthymeal.jpeg';"
+                  src={slide.image_url}
+                  alt={slide.image_alt || slide.title}
+                  class="absolute inset-0 size-full object-cover"
                 />
-              ) : (
-                <div class="flex size-full items-center justify-center text-3xl font-bold text-dark-green bg-primary-soft">
-                  HealthTalks
-                </div>
-              )}
-              <span class="absolute top-4 left-4 rounded-full bg-white/95 backdrop-blur-xs px-3.5 py-1 text-xs font-bold text-dark-green shadow-xs border border-border">
-                {featuredArticle.categories?.name || 'Kipengele Maalum'}
-              </span>
-            </div>
+                {/* Dark Gradient Overlay for high-contrast legibility */}
+                <div class="absolute inset-0 bg-gradient-to-t from-dark-green via-dark-green/75 to-dark-green/30"></div>
 
-            <div class="lg:col-span-5 p-6 sm:p-10 flex flex-col justify-center">
-              <div class="flex items-center gap-2">
-                <span class="text-xs font-bold uppercase tracking-wider text-accent">
-                  {featuredArticle.categories?.name || 'Afya'}
-                </span>
-                {featuredArticle.medically_reviewed && (
-                  <span class="rounded bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800">
-                    ✓ Medically Reviewed
+                {/* Slide Text Content */}
+                <div class="relative z-10 max-w-3xl p-6 sm:p-12 lg:p-16 text-white space-y-3">
+                  <span class="inline-flex items-center rounded-full bg-primary/30 backdrop-blur-md px-3 py-1 text-[11px] font-bold text-primary border border-primary/40">
+                    Bango Maalum #{idx + 1}
                   </span>
-                )}
-              </div>
-
-              <h2 class="mt-2 text-2xl sm:text-3xl font-extrabold tracking-tight text-dark-green hover:text-accent transition">
-                <a href={localePath(locale, `/blog/${featuredArticle.slug || featuredArticle.id}`)}>
-                  {featuredArticle.title}
-                </a>
-              </h2>
-
-              <p class="mt-3 text-sm sm:text-base text-text-muted leading-relaxed line-clamp-3">
-                {featuredArticle.excerpt || 'Soma uchambuzi wa kina na ushauri wa kitaalamu kutoka kwa jopo letu la wataalamu wa afya...'}
-              </p>
-
-              <div class="mt-6 flex items-center justify-between border-t border-border/60 pt-4 text-xs font-semibold text-text-muted">
-                <div class="flex items-center gap-2">
-                  <div class="size-7 rounded-full bg-primary-soft text-dark-green flex items-center justify-center font-bold text-xs border border-border">
-                    {featuredArticle.author_name ? featuredArticle.author_name.slice(0, 2).toUpperCase() : 'HT'}
-                  </div>
-                  <span class="font-bold text-text">{featuredArticle.author_name || 'HealthTalks Team'}</span>
+                  <h2 class="text-2xl sm:text-4xl font-extrabold tracking-tight text-white leading-tight">
+                    {slide.title}
+                  </h2>
+                  {slide.description && (
+                    <p class="text-sm sm:text-base text-neutral-200 line-clamp-3 leading-relaxed max-w-2xl">
+                      {slide.description}
+                    </p>
+                  )}
+                  {slide.link_url && (
+                    <div class="pt-2">
+                      <a
+                        href={slide.link_url}
+                        class="inline-flex items-center gap-2 rounded-xl bg-white px-5 py-2.5 text-xs font-extrabold text-dark-green shadow-md transition hover:bg-primary-soft hover:shadow-lg"
+                      >
+                        <span>Soma Zaidi</span>
+                        <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                          <path d="M5 12h14" />
+                          <path d="m12 5 7 7-7 7" />
+                        </svg>
+                      </a>
+                    </div>
+                  )}
                 </div>
-
-                <a
-                  href={localePath(locale, `/blog/${featuredArticle.slug || featuredArticle.id}`)}
-                  class="rounded-full bg-dark-green px-4 py-2 text-xs font-bold text-white transition hover:bg-accent"
-                >
-                  {locale === 'sw' ? 'Soma Makala →' : 'Read Article →'}
-                </a>
               </div>
+            ))}
+          </div>
+
+          {/* Carousel Controls (if more than 1 slide) */}
+          {activeSlides.length > 1 && (
+            <div class="absolute bottom-4 right-4 z-20 flex items-center gap-2 bg-black/40 backdrop-blur-md p-1.5 rounded-full border border-white/20">
+              <button
+                type="button"
+                id="carousel-prev"
+                class="size-8 rounded-full bg-white/20 text-white flex items-center justify-center hover:bg-white/40 transition cursor-pointer"
+                title="Slaidi Iliyopita"
+              >
+                ‹
+              </button>
+              <div id="carousel-dots" class="flex gap-1.5 px-2">
+                {activeSlides.map((_, i) => (
+                  <span class={`size-2 rounded-full transition-all ${i === 0 ? 'w-5 bg-white' : 'bg-white/50'}`}></span>
+                ))}
+              </div>
+              <button
+                type="button"
+                id="carousel-next"
+                class="size-8 rounded-full bg-white/20 text-white flex items-center justify-center hover:bg-white/40 transition cursor-pointer"
+                title="Slaidi Inayofuata"
+              >
+                ›
+              </button>
             </div>
-          </div>
+          )}
         </div>
-      )}
+      </div>
+    )}
 
-      {/* Grid of Other Database Articles */}
-      {otherArticles.length > 0 && (
-        <div>
-          <div class="flex items-center justify-between mb-6 pb-2 border-b border-border">
-            <h2 class="text-xl font-extrabold text-dark-green">
-              {locale === 'sw' ? 'Makala Zingine za Hivi Karibuni' : 'Recent Articles'}
-            </h2>
-            <span class="text-xs font-semibold text-text-muted">
-              {otherArticles.length} {locale === 'sw' ? 'Makala' : 'Articles'}
-            </span>
-          </div>
-
-          <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {otherArticles.map(article => (
-              <CardArticle article={article} locale={locale} />
+    {/* Filter Navigation: Categories & Health Features */}
+    <div class="space-y-4 rounded-3xl border border-border bg-white p-5 sm:p-6 shadow-2xs">
+      {/* Category Pills Filter */}
+      {categories.length > 0 && (
+        <div class="flex flex-col sm:flex-row sm:items-center gap-3">
+          <span class="text-xs font-extrabold uppercase tracking-wider text-dark-green shrink-0 flex items-center gap-1.5">
+            <svg class="size-4 text-accent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M4 6h16M4 12h16M4 18h7" />
+            </svg>
+            {isSwahili ? 'Makundi ya Afya:' : 'Categories:'}
+          </span>
+          <div class="flex flex-wrap items-center gap-2" id="category-filter-chips">
+            <button
+              type="button"
+              class="cat-filter-btn rounded-xl px-3.5 py-1.5 text-xs font-bold transition cursor-pointer bg-dark-green text-white shadow-2xs"
+              data-cat-id="all"
+            >
+              {isSwahili ? 'Makala Zote' : 'All Articles'}
+            </button>
+            {categories.map((cat) => (
+              <button
+                type="button"
+                class="cat-filter-btn rounded-xl border border-border bg-bg px-3.5 py-1.5 text-xs font-bold text-text-muted hover:border-dark-green hover:text-dark-green transition cursor-pointer"
+                data-cat-id={cat.id}
+                data-cat-name={cat.name}
+              >
+                {cat.name}
+              </button>
             ))}
           </div>
         </div>
       )}
-    </section>
-  ) : (
-    /* Fallback markdown posts if database has no published articles yet */
-    <section class="mx-auto max-w-[85rem] px-4 py-10 sm:px-6 lg:px-8 lg:py-14 2xl:max-w-full">
-      {blogPosts.length === 0 ? (
-        <p class="text-center text-text-muted">
-          {copy.noPosts}
-        </p>
-      ) : (
-        <div class="grid gap-6 lg:grid-cols-2">
-          {blogPosts.map(blogEntry => (
-            <CardBlog blogEntry={blogEntry} />
-          ))}
+
+      {/* Health Features Filter Pills */}
+      {features.length > 0 && (
+        <div class="flex flex-col sm:flex-row sm:items-center gap-3 pt-3 border-t border-border/60">
+          <span class="text-xs font-extrabold uppercase tracking-wider text-dark-green shrink-0 flex items-center gap-1.5">
+            <svg class="size-4 text-accent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="10" />
+              <polyline points="12 6 12 12 14 14" />
+            </svg>
+            {isSwahili ? 'Vipengele (Features):' : 'Health Features:'}
+          </span>
+          <div class="flex flex-wrap items-center gap-2" id="feature-filter-chips">
+            <button
+              type="button"
+              class="feat-filter-btn rounded-xl px-3 py-1 text-xs font-semibold transition cursor-pointer bg-primary text-dark-green"
+              data-feat="all"
+            >
+              {isSwahili ? 'Vipengele Vyote' : 'All Topics'}
+            </button>
+            {features.map((feat) => (
+              <button
+                type="button"
+                class="feat-filter-btn rounded-xl border border-border bg-white px-3 py-1 text-xs font-medium text-text-muted hover:border-accent hover:text-dark-green transition cursor-pointer"
+                data-feat={feat.title}
+              >
+                {feat.title}
+              </button>
+            ))}
+          </div>
         </div>
       )}
-    </section>
-  )}
+    </div>
 
-  {/* Insights section */}
-  {insightPosts.length > 0 && (
-    <section class="mx-auto max-w-[85rem] px-4 py-10 sm:px-6 lg:px-8 lg:py-14 2xl:max-w-full border-t border-border/60">
-      <div class="mx-auto mb-10 max-w-2xl text-center lg:mb-14">
-        <h2 class="text-2xl font-extrabold text-dark-green md:text-4xl md:leading-tight">
-          {copy.insightsHeading}
-        </h2>
-        <p class="mt-2 text-base text-text-muted">
-          {copy.insightsSubTitle}
-        </p>
-      </div>
-      <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-        {insightPosts.map(insightEntry => (
-          <CardInsight insightEntry={insightEntry} />
-        ))}
-      </div>
-    </section>
-  )}
+    {/* Real Articles from Database Section */}
+    {dbArticles.length > 0 ? (
+      <section class="space-y-10">
+        {/* Featured Headline Article */}
+        {featuredArticle && (
+          <div id="headline-article-container" class="article-item" data-cat-id={featuredArticle.category_id || ''} data-tags={JSON.stringify(featuredArticle.tags || [])}>
+            <div class="overflow-hidden rounded-3xl border border-border bg-white shadow-sm transition-all duration-300 hover:border-accent/40 hover:shadow-md">
+              <div class="grid grid-cols-1 lg:grid-cols-12 gap-0 items-center">
+                <div class="lg:col-span-7 aspect-[16/10] sm:aspect-[16/9] w-full overflow-hidden bg-primary-soft/40 relative">
+                  {featuredArticle.featured_image ? (
+                    <img
+                      src={featuredArticle.featured_image}
+                      alt={featuredArticle.title}
+                      class="size-full object-cover transition duration-500 hover:scale-103"
+                      loading="eager"
+                      onerror="this.onerror=null; this.src='/images/healthymeal.jpeg';"
+                    />
+                  ) : (
+                    <div class="flex size-full items-center justify-center text-3xl font-bold text-dark-green bg-primary-soft">
+                      HealthTalks
+                    </div>
+                  )}
+                  <span class="absolute top-4 left-4 rounded-full bg-white/95 backdrop-blur-xs px-3.5 py-1 text-xs font-bold text-dark-green shadow-xs border border-border">
+                    {featuredArticle.categories?.name || 'Kipengele Maalum'}
+                  </span>
+                </div>
+
+                <div class="lg:col-span-5 p-6 sm:p-10 flex flex-col justify-center">
+                  <div class="flex items-center gap-2">
+                    <span class="text-xs font-bold uppercase tracking-wider text-accent">
+                      {featuredArticle.categories?.name || 'Afya'}
+                    </span>
+                    {featuredArticle.medically_reviewed && (
+                      <span class="rounded bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800">
+                        ✓ Medically Reviewed
+                      </span>
+                    )}
+                  </div>
+
+                  <h2 class="mt-2 text-2xl sm:text-3xl font-extrabold tracking-tight text-dark-green hover:text-accent transition">
+                    <a href={localePath(locale, `/blog/${featuredArticle.slug || featuredArticle.id}`)}>
+                      {featuredArticle.title}
+                    </a>
+                  </h2>
+
+                  <p class="mt-3 text-sm sm:text-base text-text-muted leading-relaxed line-clamp-3">
+                    {featuredArticle.excerpt || 'Soma uchambuzi wa kina na ushauri wa kitaalamu kutoka kwa jopo letu la wataalamu wa afya...'}
+                  </p>
+
+                  <div class="mt-6 flex items-center justify-between border-t border-border/60 pt-4 text-xs font-semibold text-text-muted">
+                    <div class="flex items-center gap-2">
+                      <div class="size-7 rounded-full bg-primary text-dark-green flex items-center justify-center font-bold text-xs border border-border">
+                        {featuredArticle.author_name ? featuredArticle.author_name.slice(0, 2).toUpperCase() : 'HT'}
+                      </div>
+                      <span class="font-bold text-text">{featuredArticle.author_name || 'HealthTalks Team'}</span>
+                    </div>
+
+                    <a
+                      href={localePath(locale, `/blog/${featuredArticle.slug || featuredArticle.id}`)}
+                      class="rounded-full bg-dark-green px-4 py-2 text-xs font-bold text-white transition hover:bg-accent"
+                    >
+                      {isSwahili ? 'Soma Makala →' : 'Read Article →'}
+                    </a>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Grid of Other Database Articles */}
+        {otherArticles.length > 0 && (
+          <div>
+            <div class="flex items-center justify-between mb-6 pb-2 border-b border-border">
+              <h2 class="text-xl font-extrabold text-dark-green" id="articles-list-heading">
+                {isSwahili ? 'Makala Zingine za Hivi Karibuni' : 'Recent Articles'}
+              </h2>
+              <span id="filtered-count" class="text-xs font-semibold text-text-muted">
+                {otherArticles.length} {isSwahili ? 'Makala' : 'Articles'}
+              </span>
+            </div>
+
+            <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3" id="articles-grid">
+              {otherArticles.map(article => (
+                <div class="article-item" data-cat-id={article.category_id || ''} data-tags={JSON.stringify(article.tags || [])}>
+                  <CardArticle article={article} locale={locale} />
+                </div>
+              ))}
+            </div>
+
+            {/* Empty state when filtering yields no results */}
+            <div id="no-filter-results" class="hidden rounded-3xl border border-dashed border-border p-12 text-center bg-white">
+              <p class="text-base font-bold text-dark-green">Hakuna makala zilizopatikana kwenye kichujio hiki.</p>
+              <p class="mt-1 text-xs text-text-muted">Jaribu kubofya kundi au kipengele kingine cha afya.</p>
+              <button
+                type="button"
+                id="reset-filter-btn"
+                class="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-dark-green px-4 py-2 text-xs font-bold text-white hover:bg-accent transition cursor-pointer"
+              >
+                Onyesha Makala Zote
+              </button>
+            </div>
+          </div>
+        )}
+      </section>
+    ) : (
+      /* Fallback markdown posts if database has no published articles yet */
+      <section class="space-y-6">
+        {blogPosts.length === 0 ? (
+          <p class="text-center text-text-muted">
+            {copy.noPosts}
+          </p>
+        ) : (
+          <div class="grid gap-6 lg:grid-cols-2">
+            {blogPosts.map(blogEntry => (
+              <CardBlog blogEntry={blogEntry} />
+            ))}
+          </div>
+        )}
+      </section>
+    )}
+
+    {/* Insights section */}
+    {insightPosts.length > 0 && (
+      <section class="border-t border-border/60 pt-10">
+        <div class="mx-auto mb-10 max-w-2xl text-center lg:mb-14">
+          <h2 class="text-2xl font-extrabold text-dark-green md:text-4xl md:leading-tight">
+            {copy.insightsHeading}
+          </h2>
+          <p class="mt-2 text-base text-text-muted">
+            {copy.insightsSubTitle}
+          </p>
+        </div>
+        <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          {insightPosts.map(insightEntry => (
+            <CardInsight insightEntry={insightEntry} />
+          ))}
+        </div>
+      </section>
+    )}
+  </div>
+
+  <script is:inline>
+    // Client-side Category & Feature Filtering and Carousel Slider Logic
+    document.addEventListener('DOMContentLoaded', () => {
+      // 1. CAROUSEL SLIDER
+      const track = document.getElementById('carousel-track');
+      const prevBtn = document.getElementById('carousel-prev');
+      const nextBtn = document.getElementById('carousel-next');
+      const dots = document.querySelectorAll('#carousel-dots span');
+      let currentSlide = 0;
+      const totalSlides = dots.length;
+
+      function updateSlide(index) {
+        if (!track || totalSlides === 0) return;
+        currentSlide = (index + totalSlides) % totalSlides;
+        track.style.transform = `translateX(-${currentSlide * 100}%)`;
+        dots.forEach((dot, i) => {
+          if (i === currentSlide) {
+            dot.className = 'h-2 w-5 rounded-full bg-white transition-all';
+          } else {
+            dot.className = 'size-2 rounded-full bg-white/50 transition-all';
+          }
+        });
+      }
+
+      prevBtn?.addEventListener('click', () => updateSlide(currentSlide - 1));
+      nextBtn?.addEventListener('click', () => updateSlide(currentSlide + 1));
+
+      // Auto-slide every 6 seconds if multiple slides exist
+      if (totalSlides > 1) {
+        setInterval(() => {
+          updateSlide(currentSlide + 1);
+        }, 6000);
+      }
+
+      // 2. CATEGORY & FEATURE FILTERING
+      let activeCat = 'all';
+      let activeFeat = 'all';
+
+      // Check URL query params (e.g. /blog?category=xyz)
+      const params = new URLSearchParams(window.location.search);
+      const paramCat = params.get('category');
+      if (paramCat) {
+        activeCat = paramCat;
+      }
+
+      const catButtons = document.querySelectorAll('.cat-filter-btn');
+      const featButtons = document.querySelectorAll('.feat-filter-btn');
+      const articleItems = document.querySelectorAll('.article-item');
+      const noResultsBox = document.getElementById('no-filter-results');
+      const countEl = document.getElementById('filtered-count');
+      const resetBtn = document.getElementById('reset-filter-btn');
+
+      function filterArticles() {
+        let visibleCount = 0;
+
+        articleItems.forEach(item => {
+          const itemCat = item.getAttribute('data-cat-id');
+          let itemTags = [];
+          try {
+            itemTags = JSON.parse(item.getAttribute('data-tags') || '[]');
+          } catch (e) {}
+
+          const matchesCat = activeCat === 'all' || itemCat === activeCat;
+          const matchesFeat = activeFeat === 'all' || itemTags.includes(activeFeat);
+
+          if (matchesCat && matchesFeat) {
+            item.classList.remove('hidden');
+            visibleCount++;
+          } else {
+            item.classList.add('hidden');
+          }
+        });
+
+        if (countEl) {
+          countEl.textContent = `${visibleCount} Makala`;
+        }
+
+        if (visibleCount === 0) {
+          noResultsBox?.classList.remove('hidden');
+        } else {
+          noResultsBox?.classList.add('hidden');
+        }
+
+        // Highlight Active Category Button
+        catButtons.forEach(btn => {
+          const catId = btn.getAttribute('data-cat-id');
+          if (catId === activeCat) {
+            btn.className = 'cat-filter-btn rounded-xl px-3.5 py-1.5 text-xs font-bold transition cursor-pointer bg-dark-green text-white shadow-2xs';
+          } else {
+            btn.className = 'cat-filter-btn rounded-xl border border-border bg-bg px-3.5 py-1.5 text-xs font-bold text-text-muted hover:border-dark-green hover:text-dark-green transition cursor-pointer';
+          }
+        });
+
+        // Highlight Active Feature Button
+        featButtons.forEach(btn => {
+          const featName = btn.getAttribute('data-feat');
+          if (featName === activeFeat) {
+            btn.className = 'feat-filter-btn rounded-xl px-3 py-1 text-xs font-semibold transition cursor-pointer bg-primary text-dark-green';
+          } else {
+            btn.className = 'feat-filter-btn rounded-xl border border-border bg-white px-3 py-1 text-xs font-medium text-text-muted hover:border-accent hover:text-dark-green transition cursor-pointer';
+          }
+        });
+      }
+
+      catButtons.forEach(btn => {
+        btn.addEventListener('click', () => {
+          activeCat = btn.getAttribute('data-cat-id') || 'all';
+          filterArticles();
+        });
+      });
+
+      featButtons.forEach(btn => {
+        btn.addEventListener('click', () => {
+          activeFeat = btn.getAttribute('data-feat') || 'all';
+          filterArticles();
+        });
+      });
+
+      resetBtn?.addEventListener('click', () => {
+        activeCat = 'all';
+        activeFeat = 'all';
+        filterArticles();
+      });
+
+      // Run initial filter
+      filterArticles();
+    });
+  </script>
 </MainLayout>
