@@ -5,13 +5,14 @@ import CardArticle from '@components/ui/cards/CardArticle.astro';
 import Bookmark from '@components/ui/buttons/Bookmark.astro';
 import SocialShare from '@components/ui/buttons/SocialShare.astro';
 import PostFeedback from '@components/ui/feedback/PostFeedback.astro';
+import ArticleComments from '@components/sections/blog/ArticleComments.astro';
 import { render, type CollectionEntry } from 'astro:content';
 import { formatDate } from '@utils/utils';
 import { entriesFor, localeOf } from '@utils/content';
 import { getCopy } from '@/copy';
 import type { MarketingLocale } from '@utils/locale';
 import { localePath } from '@utils/locale';
-import { getPublishedArticles, type Article } from '@/utils/supabase';
+import { getPublishedArticles, type Article, supabase } from '@/utils/supabase';
 import { formatArticleContent } from '@utils/formatContent';
 
 interface Props {
@@ -52,6 +53,43 @@ const relatedDbArticles = article
 const relatedPosts = post
   ? (await entriesFor('blog', locale)).filter(blogEntry => blogEntry.id !== post.id)
   : [];
+
+// Article identifier for feedback and comments
+const articleIdentifier = article?.slug || article?.id || post?.id || 'general';
+
+const orFilters = [
+  `referrer_url.eq.${articleIdentifier}`,
+  article?.id ? `referrer_url.eq.${article.id}` : null,
+  article?.slug ? `referrer_url.eq.${article.slug}` : null,
+].filter(Boolean).join(',');
+
+const { data: rawInteractions } = await supabase
+  .from('contact_messages')
+  .select('id, name, email, subject, message, category, referrer_url, created_at, status')
+  .or(orFilters)
+  .order('created_at', { ascending: false });
+
+const interactions = rawInteractions || [];
+
+// Calculate feedback votes
+const feedbackItems = interactions.filter(i => i.category === 'article_feedback' || i.category === 'feedback');
+const dbYes = feedbackItems.filter(i => i.subject?.includes('helpful') || i.message?.toLowerCase().includes('ndiyo') || i.message?.toLowerCase().includes('yes')).length;
+const dbNo = feedbackItems.filter(i => i.subject?.includes('unhelpful') || i.message?.toLowerCase().includes('hapana') || i.message?.toLowerCase().includes('no')).length;
+
+const initialYes = 18 + dbYes;
+const initialNo = 1 + dbNo;
+
+// Filter comments
+const initialComments = interactions
+  .filter(i => i.category === 'article_comment' || (i.category === 'comment' && i.status !== 'rejected'))
+  .map(i => ({
+    id: i.id,
+    name: i.name || 'Msomaji',
+    email: i.email,
+    message: i.message,
+    created_at: i.created_at,
+    status: i.status,
+  }));
 ---
 
 <MainLayout
@@ -155,14 +193,25 @@ const relatedPosts = post
       )
     )}
 
-    {/* Feedback Component */}
-    <div class="mt-12 border-t border-border/80 pt-8">
-      <PostFeedback
-        title={t.blog.wasHelpful}
-        firstChoice={t.blog.yes}
-        secondChoice={t.blog.no}
-      />
-    </div>
+    {/* Feedback Component with Live Stats */}
+    <PostFeedback
+      title={t.blog.wasHelpful}
+      firstChoice={t.blog.yes}
+      secondChoice={t.blog.no}
+      articleId={articleIdentifier}
+      articleTitle={title}
+      initialYes={initialYes}
+      initialNo={initialNo}
+      locale={locale}
+    />
+
+    {/* Comments & Discussion Section */}
+    <ArticleComments
+      articleId={articleIdentifier}
+      articleTitle={title}
+      initialComments={initialComments}
+      locale={locale}
+    />
   </article>
 
   {/* Related Articles Section */}

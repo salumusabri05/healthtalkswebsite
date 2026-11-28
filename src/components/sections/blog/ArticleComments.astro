@@ -1,0 +1,333 @@
+---
+import type { MarketingLocale } from '@utils/locale';
+
+interface CommentItem {
+  id: string;
+  name: string;
+  email?: string;
+  message: string;
+  created_at: string;
+  status?: string;
+}
+
+interface Props {
+  articleId: string;
+  articleTitle: string;
+  initialComments?: CommentItem[];
+  locale?: MarketingLocale;
+}
+
+const {
+  articleId,
+  articleTitle,
+  initialComments = [],
+  locale = 'sw',
+} = Astro.props;
+
+const isSwahili = locale === 'sw';
+const supabaseUrl = import.meta.env.PUBLIC_SUPABASE_URL || 'https://rgbnwbeyrjxmgmamwdgd.supabase.co';
+const supabaseKey = import.meta.env.PUBLIC_SUPABASE_ANON_KEY || '';
+---
+
+<section
+  id="article-comments-section"
+  class="comments-wrapper my-12 pt-8 border-t border-border/80"
+  data-article-id={articleId}
+  data-article-title={articleTitle}
+  data-supabase-url={supabaseUrl}
+  data-supabase-key={supabaseKey}
+>
+  {/* Section Header */}
+  <div class="flex items-center justify-between pb-6 mb-8 border-b border-border/60">
+    <div class="flex items-center gap-3">
+      <div class="flex size-10 items-center justify-center rounded-xl bg-primary/20 text-dark-green border border-primary/40">
+        <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+        </svg>
+      </div>
+      <div>
+        <h3 class="text-xl sm:text-2xl font-extrabold text-dark-green tracking-tight">
+          {isSwahili ? 'Maoni na Majadiliano' : 'Comments & Discussion'}
+        </h3>
+        <p class="text-xs text-text-muted mt-0.5">
+          {isSwahili ? 'Shiriki mtazamo wako, uliza swali, au changia uzoefu wako.' : 'Share your perspective, ask a question, or contribute to this topic.'}
+        </p>
+      </div>
+    </div>
+
+    <span
+      id="comment-count-badge"
+      class="rounded-md bg-primary-soft px-3 py-1 text-xs font-bold text-dark-green border border-border"
+    >
+      <span id="comment-count-num">{initialComments.length}</span> {isSwahili ? 'Maoni' : 'Comments'}
+    </span>
+  </div>
+
+  {/* Comment Form */}
+  <div class="mb-10 rounded-2xl border border-border/80 bg-white p-6 sm:p-7 shadow-xs">
+    <h4 class="text-sm font-extrabold uppercase tracking-wider text-dark-green mb-4 flex items-center gap-2">
+      <svg class="size-4 text-accent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+        <path d="M12 20h9"/>
+        <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
+      </svg>
+      {isSwahili ? 'Weka Maoni au Swali Lako' : 'Leave a Comment or Question'}
+    </h4>
+
+    <form id="article-comment-form" class="space-y-4">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label for="commenter-name" class="block text-xs font-bold uppercase tracking-wider text-text mb-1.5">
+            {isSwahili ? 'Jina Lako *' : 'Your Name *'}
+          </label>
+          <input
+            type="text"
+            id="commenter-name"
+            required
+            placeholder={isSwahili ? 'mf. Mariam Juma au Dkt. Seleman' : 'e.g. Sarah Jenkins'}
+            class="w-full rounded-xl border border-border bg-bg px-3.5 py-2.5 text-sm text-text placeholder:text-text-muted/60 focus:border-dark-green focus:bg-white focus:outline-hidden transition"
+          />
+        </div>
+
+        <div>
+          <label for="commenter-email" class="block text-xs font-bold uppercase tracking-wider text-text mb-1.5">
+            {isSwahili ? 'Barua Pepe (Ya hiari - haitaonekana)' : 'Email (Optional - kept private)'}
+          </label>
+          <input
+            type="email"
+            id="commenter-email"
+            placeholder={isSwahili ? 'mf. jina@barua.com' : 'e.g. name@example.com'}
+            class="w-full rounded-xl border border-border bg-bg px-3.5 py-2.5 text-sm text-text placeholder:text-text-muted/60 focus:border-dark-green focus:bg-white focus:outline-hidden transition"
+          />
+        </div>
+      </div>
+
+      <div>
+        <label for="comment-message" class="block text-xs font-bold uppercase tracking-wider text-text mb-1.5">
+          {isSwahili ? 'Ujumbe / Maoni Yako *' : 'Your Message / Comment *'}
+        </label>
+        <textarea
+          id="comment-message"
+          required
+          rows="3"
+          placeholder={isSwahili ? 'Andika mawazo yako, maoni, au maswali ya ziada kuhusu mada hii ya afya...' : 'Write your thoughts, feedback, or health questions...'}
+          class="w-full rounded-xl border border-border bg-bg px-3.5 py-2.5 text-sm text-text placeholder:text-text-muted/60 focus:border-dark-green focus:bg-white focus:outline-hidden transition resize-y"
+        ></textarea>
+      </div>
+
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-2">
+        <p class="text-[11px] text-text-muted">
+          {isSwahili
+            ? 'Tunazingatia maadili ya heshima na faragha ya kitabibu katika kila mjadala.'
+            : 'We maintain respectful, evidence-based, and confidential medical discussions.'}
+        </p>
+
+        <button
+          type="submit"
+          id="btn-submit-comment"
+          class="inline-flex items-center justify-center gap-2 rounded-xl bg-dark-green px-5 py-2.5 text-xs font-bold text-white hover:bg-accent transition-all shadow-xs cursor-pointer active:scale-95 disabled:opacity-50"
+        >
+          <svg id="comment-submit-icon" class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="22" y1="2" x2="11" y2="13" />
+            <polygon points="22 2 15 22 11 13 2 9 22 2" />
+          </svg>
+          <span id="comment-submit-text">{isSwahili ? 'Tuma Maoni' : 'Post Comment'}</span>
+        </button>
+      </div>
+    </form>
+
+    <div id="comment-feedback-alert" class="hidden mt-4 rounded-xl border p-3.5 text-xs font-semibold"></div>
+  </div>
+
+  {/* Comments Feed */}
+  <div class="space-y-4">
+    <div id="comments-empty" class={initialComments.length === 0 ? 'block' : 'hidden'}>
+      <div class="rounded-2xl border border-dashed border-border/80 bg-white/60 p-8 text-center">
+        <div class="mx-auto flex size-12 items-center justify-center rounded-2xl bg-primary/20 text-dark-green mb-3">
+          <svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" />
+          </svg>
+        </div>
+        <h5 class="text-sm font-bold text-dark-green">
+          {isSwahili ? 'Bado Hakuna Maoni' : 'No Comments Yet'}
+        </h5>
+        <p class="mt-1 text-xs text-text-muted max-w-sm mx-auto">
+          {isSwahili
+            ? 'Kuwa wa kwanza kuchangia mtazamo wako au kuuliza swali kuhusu makala hii.'
+            : 'Be the first to share your thoughts or ask a medical question.'}
+        </p>
+      </div>
+    </div>
+
+    <div id="comments-list" class="space-y-4">
+      {initialComments.map((comm) => {
+        const initials = comm.name
+          ? comm.name
+              .split(' ')
+              .map(n => n[0])
+              .join('')
+              .toUpperCase()
+              .slice(0, 2)
+          : 'HT';
+
+        const dateStr = comm.created_at
+          ? new Date(comm.created_at).toLocaleDateString(isSwahili ? 'sw-TZ' : 'en-US', {
+              day: 'numeric',
+              month: 'short',
+              year: 'numeric',
+            })
+          : 'Hivi punde';
+
+        return (
+          <div class="comment-item rounded-2xl border border-border/70 bg-white p-5 shadow-2xs transition hover:border-dark-green/30">
+            <div class="flex items-center justify-between gap-3 mb-2.5">
+              <div class="flex items-center gap-3">
+                <div class="flex size-9 items-center justify-center rounded-xl bg-primary/30 text-dark-green font-extrabold text-xs border border-primary/40 shadow-2xs">
+                  {initials}
+                </div>
+                <div>
+                  <h5 class="text-sm font-extrabold text-dark-green leading-none">
+                    {comm.name}
+                  </h5>
+                  <span class="text-[11px] text-text-muted mt-0.5 inline-block">
+                    {dateStr}
+                  </span>
+                </div>
+              </div>
+
+              <span class="rounded bg-neutral-100 px-2 py-0.5 text-[10px] font-bold text-neutral-600 border border-border/40">
+                {isSwahili ? 'Msomaji' : 'Reader'}
+              </span>
+            </div>
+
+            <p class="text-sm text-text leading-relaxed pl-12">
+              {comm.message}
+            </p>
+          </div>
+        );
+      })}
+    </div>
+  </div>
+</section>
+
+<script>
+  import { createClient } from '@supabase/supabase-js';
+
+  document.addEventListener('DOMContentLoaded', () => {
+    const wrapper = document.getElementById('article-comments-section') as HTMLElement;
+    if (!wrapper) return;
+
+    const articleId = wrapper.dataset.articleId || 'general';
+    const articleTitle = wrapper.dataset.articleTitle || 'Makala ya Afya';
+    const supabaseUrl = wrapper.dataset.supabaseUrl || '';
+    const supabaseKey = wrapper.dataset.supabaseKey || '';
+
+    const form = document.getElementById('article-comment-form') as HTMLFormElement | null;
+    const inputName = document.getElementById('commenter-name') as HTMLInputElement | null;
+    const inputEmail = document.getElementById('commenter-email') as HTMLInputElement | null;
+    const inputMessage = document.getElementById('comment-message') as HTMLTextAreaElement | null;
+    const btnSubmit = document.getElementById('btn-submit-comment') as HTMLButtonElement | null;
+    const submitText = document.getElementById('comment-submit-text');
+    const alertBox = document.getElementById('comment-feedback-alert');
+    const commentsList = document.getElementById('comments-list');
+    const commentsEmpty = document.getElementById('comments-empty');
+    const countNum = document.getElementById('comment-count-num');
+
+    let currentCount = parseInt(countNum?.textContent || '0', 10);
+
+    form?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      const name = inputName?.value.trim() || '';
+      const email = inputEmail?.value.trim() || '';
+      const message = inputMessage?.value.trim() || '';
+
+      if (!name || !message) return;
+
+      if (btnSubmit) btnSubmit.disabled = true;
+      if (submitText) submitText.textContent = 'Inatuma...';
+
+      try {
+        if (!supabaseUrl || !supabaseKey) {
+          throw new Error('Supabase configuration missing');
+        }
+
+        const supabase = createClient(supabaseUrl, supabaseKey);
+
+        const { data, error } = await supabase.from('contact_messages').insert({
+          name: name,
+          email: email || 'anonymous@healthtalks.co.tz',
+          subject: `Maoni: ${articleTitle}`,
+          message: message,
+          category: 'article_comment',
+          referrer_url: articleId,
+          status: 'new'
+        }).select();
+
+        if (error) throw error;
+
+        // Success! Append to comment list immediately
+        const initials = name
+          .split(' ')
+          .map(n => n[0])
+          .join('')
+          .toUpperCase()
+          .slice(0, 2) || 'HT';
+
+        const commentHtml = `
+          <div class="comment-item rounded-2xl border border-accent/40 bg-primary-soft/10 p-5 shadow-2xs transition animate-fade-in">
+            <div class="flex items-center justify-between gap-3 mb-2.5">
+              <div class="flex items-center gap-3">
+                <div class="flex size-9 items-center justify-center rounded-xl bg-accent text-white font-extrabold text-xs shadow-2xs">
+                  ${initials}
+                </div>
+                <div>
+                  <h5 class="text-sm font-extrabold text-dark-green leading-none">
+                    ${name}
+                  </h5>
+                  <span class="text-[11px] text-accent font-semibold mt-0.5 inline-block">
+                    Hivi punde (Just now)
+                  </span>
+                </div>
+              </div>
+              <span class="rounded bg-emerald-100 text-emerald-800 px-2 py-0.5 text-[10px] font-bold">
+                ✓ Mpya
+              </span>
+            </div>
+            <p class="text-sm text-text leading-relaxed pl-12">
+              ${message.replace(/</g, '&lt;').replace(/>/g, '&gt;')}
+            </p>
+          </div>
+        `;
+
+        if (commentsEmpty) commentsEmpty.classList.add('hidden');
+        if (commentsList) {
+          commentsList.insertAdjacentHTML('afterbegin', commentHtml);
+        }
+
+        currentCount++;
+        if (countNum) countNum.textContent = `${currentCount}`;
+
+        // Reset form
+        form.reset();
+
+        // Alert
+        if (alertBox) {
+          alertBox.className = 'mt-4 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-800 p-3.5 text-xs font-semibold';
+          alertBox.textContent = '✓ Asante sana! Maoni yako yamewasilishwa na kuongezwa kwenye mjadala.';
+          alertBox.classList.remove('hidden');
+          setTimeout(() => alertBox.classList.add('hidden'), 6000);
+        }
+      } catch (err: any) {
+        console.error('Failed to post comment:', err);
+        if (alertBox) {
+          alertBox.className = 'mt-4 rounded-xl border border-red-200 bg-red-50 text-red-700 p-3.5 text-xs font-semibold';
+          alertBox.textContent = 'Hitilafu imetokea wakati wa kutuma maoni. Tafadhali jaribu tena.';
+          alertBox.classList.remove('hidden');
+        }
+      } finally {
+        if (btnSubmit) btnSubmit.disabled = false;
+        if (submitText) submitText.textContent = 'Tuma Maoni';
+      }
+    });
+  });
+</script>

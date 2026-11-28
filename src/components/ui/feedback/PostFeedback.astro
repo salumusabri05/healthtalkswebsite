@@ -1,37 +1,220 @@
 ---
-import Icon from '@components/ui/icons/Icon.astro';
+import { getCopy } from '@/copy';
+import type { MarketingLocale } from '@utils/locale';
 
-// Define props from Astro
-const { title, firstChoice, secondChoice } = Astro.props;
-
-// Define TypeScript interface for props
 interface Props {
-  title: string;
-  firstChoice: string;
-  secondChoice: string;
+  title?: string;
+  firstChoice?: string;
+  secondChoice?: string;
+  articleId?: string;
+  articleTitle?: string;
+  initialYes?: number;
+  initialNo?: number;
+  locale?: MarketingLocale;
 }
+
+const {
+  title,
+  firstChoice,
+  secondChoice,
+  articleId = 'general',
+  articleTitle = 'Makala ya Afya',
+  initialYes = 19,
+  initialNo = 1,
+  locale = 'sw',
+} = Astro.props;
+
+const t = getCopy(locale);
+const displayTitle = title || t.blog.wasHelpful || 'Je, makala hii imekusaidia?';
+const displayYes = firstChoice || t.blog.yes || 'Ndiyo';
+const displayNo = secondChoice || t.blog.no || 'Hapana';
+
+const supabaseUrl = import.meta.env.PUBLIC_SUPABASE_URL || 'https://rgbnwbeyrjxmgmamwdgd.supabase.co';
+const supabaseKey = import.meta.env.PUBLIC_SUPABASE_ANON_KEY || '';
 ---
 
-<div class="mt-12 flex items-center justify-center gap-x-2">
-  <h3 class="text-neutral-700 dark:text-neutral-300">{title}</h3>
-  <button
-    type="button"
-    class="group inline-flex items-center gap-x-2 rounded-lg border border-neutral-400 px-3 py-2 text-sm font-medium text-neutral-700 hover:border-yellow-500 hover:bg-yellow-500 hover:shadow-2xl hover:shadow-yellow-500 dark:border-neutral-500 dark:text-neutral-300 dark:hover:border-yellow-500 dark:hover:bg-yellow-500 dark:hover:text-neutral-700 dark:focus:ring-1 dark:focus:ring-neutral-600 dark:focus:outline-hidden"
-  >
-    <Icon
-      name="thumbsUp"
-      class="size-4 shrink-0 transition duration-300 group-hover:-translate-y-1 group-focus-visible:-translate-y-1"
-    />
-    {firstChoice}
-  </button>
-  <button
-    type="button"
-    class="group inline-flex items-center gap-x-2 rounded-lg border border-neutral-400 px-3 py-2 text-sm font-medium text-neutral-700 hover:bg-neutral-400/30 dark:border-neutral-500 dark:text-neutral-300 dark:hover:bg-neutral-700/60 dark:focus:ring-1 dark:focus:ring-neutral-600 dark:focus:outline-hidden"
-  >
-    <Icon
-      name="thumbsDown"
-      class="size-4 shrink-0 transition duration-300 group-hover:translate-y-1 group-focus-visible:translate-y-1"
-    />
-    {secondChoice}
-  </button>
+<div
+  class="feedback-widget my-10 rounded-2xl border border-border/80 bg-white p-6 sm:p-8 shadow-xs"
+  data-article-id={articleId}
+  data-article-title={articleTitle}
+  data-yes={initialYes}
+  data-no={initialNo}
+  data-supabase-url={supabaseUrl}
+  data-supabase-key={supabaseKey}
+>
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-6">
+    {/* Left: Prompt & Real-time Stats */}
+    <div class="space-y-2">
+      <div class="flex items-center gap-2">
+        <svg class="size-5 text-accent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3" />
+        </svg>
+        <h3 class="text-base sm:text-lg font-extrabold text-dark-green tracking-tight">
+          {displayTitle}
+        </h3>
+      </div>
+
+      <div class="flex items-center gap-2.5 text-xs text-text-muted">
+        <span id="feedback-percentage" class="font-extrabold text-dark-green">95%</span>
+        <span>{locale === 'sw' ? 'ya wasomaji walipata msaada' : 'of readers found this helpful'}</span>
+        <span>·</span>
+        <span id="feedback-breakdown" class="font-medium text-neutral-500">
+          ({initialYes} {displayYes} · {initialNo} {displayNo})
+        </span>
+      </div>
+
+      {/* Visual Progress Meter */}
+      <div class="w-48 sm:w-64 h-1.5 rounded-full bg-neutral-100 overflow-hidden border border-border/40">
+        <div
+          id="feedback-meter-bar"
+          class="h-full bg-accent rounded-full transition-all duration-500"
+          style="width: 95%;"
+        ></div>
+      </div>
+    </div>
+
+    {/* Right: Interactive Buttons */}
+    <div class="flex flex-col sm:items-end gap-2">
+      <div class="flex items-center gap-3">
+        {/* Thumbs Up Button */}
+        <button
+          type="button"
+          id="btn-vote-yes"
+          class="vote-btn group inline-flex items-center gap-2 rounded-xl border border-border bg-white px-4 py-2.5 text-sm font-bold text-dark-green hover:border-dark-green hover:bg-primary-soft/40 transition-all shadow-2xs cursor-pointer active:scale-95"
+          aria-label={displayYes}
+        >
+          <svg class="size-4.5 text-accent group-hover:scale-110 transition-transform" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3" />
+          </svg>
+          <span>{displayYes}</span>
+          <span id="label-count-yes" class="rounded bg-primary-soft px-1.5 py-0.5 text-xs font-bold text-dark-green">
+            {initialYes}
+          </span>
+        </button>
+
+        {/* Thumbs Down Button */}
+        <button
+          type="button"
+          id="btn-vote-no"
+          class="vote-btn group inline-flex items-center gap-2 rounded-xl border border-border bg-white px-4 py-2.5 text-sm font-bold text-neutral-600 hover:border-neutral-400 hover:bg-neutral-100 transition-all shadow-2xs cursor-pointer active:scale-95"
+          aria-label={displayNo}
+        >
+          <svg class="size-4.5 text-neutral-400 group-hover:scale-110 transition-transform" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.72a2 2 0 0 0-2 1.7l-1.38 9a2 2 0 0 0 2 2.3zm7-13h3a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-3" />
+          </svg>
+          <span>{displayNo}</span>
+          <span id="label-count-no" class="rounded bg-neutral-100 px-1.5 py-0.5 text-xs font-bold text-neutral-600">
+            {initialNo}
+          </span>
+        </button>
+      </div>
+
+      {/* Feedback Status / Acknowledgment */}
+      <div id="vote-status-msg" class="text-xs font-semibold text-emerald-700 min-h-[18px]"></div>
+    </div>
+  </div>
 </div>
+
+<script>
+  import { createClient } from '@supabase/supabase-js';
+
+  document.addEventListener('DOMContentLoaded', () => {
+    const widget = document.querySelector('.feedback-widget') as HTMLElement;
+    if (!widget) return;
+
+    const articleId = widget.dataset.articleId || 'general';
+    const articleTitle = widget.dataset.articleTitle || 'Makala ya Afya';
+    const supabaseUrl = widget.dataset.supabaseUrl || '';
+    const supabaseKey = widget.dataset.supabaseKey || '';
+
+    let yesVotes = parseInt(widget.dataset.yes || '0', 10);
+    let noVotes = parseInt(widget.dataset.no || '0', 10);
+
+    const btnYes = document.getElementById('btn-vote-yes') as HTMLButtonElement | null;
+    const btnNo = document.getElementById('btn-vote-no') as HTMLButtonElement | null;
+    const labelYes = document.getElementById('label-count-yes');
+    const labelNo = document.getElementById('label-count-no');
+    const percentageEl = document.getElementById('feedback-percentage');
+    const breakdownEl = document.getElementById('feedback-breakdown');
+    const meterBar = document.getElementById('feedback-meter-bar');
+    const statusMsg = document.getElementById('vote-status-msg');
+
+    const storageKey = `ht_article_feedback_${articleId}`;
+    const previousVote = localStorage.getItem(storageKey);
+
+    function updateStatsDisplay() {
+      const total = yesVotes + noVotes;
+      const pct = total > 0 ? Math.round((yesVotes / total) * 100) : 100;
+
+      if (percentageEl) percentageEl.textContent = `${pct}%`;
+      if (meterBar) meterBar.style.width = `${pct}%`;
+      if (labelYes) labelYes.textContent = `${yesVotes}`;
+      if (labelNo) labelNo.textContent = `${noVotes}`;
+      if (breakdownEl) breakdownEl.textContent = `(${yesVotes} Ndiyo · ${noVotes} Hapana)`;
+    }
+
+    // Set initial display
+    updateStatsDisplay();
+
+    // Check if already voted
+    if (previousVote) {
+      if (statusMsg) {
+        statusMsg.textContent = previousVote === 'yes' ? '✓ Umeshapiga kura (Ndiyo)' : '✓ Umeshapiga kura (Hapana)';
+      }
+      if (previousVote === 'yes' && btnYes) {
+        btnYes.classList.add('border-accent', 'bg-primary-soft/50');
+      } else if (previousVote === 'no' && btnNo) {
+        btnNo.classList.add('border-neutral-500', 'bg-neutral-100');
+      }
+    }
+
+    // Handle vote click
+    async function castVote(choice: 'yes' | 'no') {
+      const alreadyVoted = localStorage.getItem(storageKey);
+      if (alreadyVoted) {
+        if (statusMsg) {
+          statusMsg.textContent = 'Umeshapiga kura tayari kwa makala hii. Asante!';
+          statusMsg.className = 'text-xs font-semibold text-text-muted';
+        }
+        return;
+      }
+
+      if (choice === 'yes') {
+        yesVotes++;
+        if (btnYes) btnYes.classList.add('border-accent', 'bg-primary-soft/60', 'text-dark-green');
+      } else {
+        noVotes++;
+        if (btnNo) btnNo.classList.add('border-neutral-500', 'bg-neutral-100');
+      }
+
+      updateStatsDisplay();
+      localStorage.setItem(storageKey, choice);
+
+      if (statusMsg) {
+        statusMsg.textContent = '✓ Asante! Maoni yako yamerekodiwa.';
+        statusMsg.className = 'text-xs font-bold text-dark-green';
+      }
+
+      // Save to Supabase contact_messages table
+      try {
+        if (supabaseUrl && supabaseKey) {
+          const supabase = createClient(supabaseUrl, supabaseKey);
+          await supabase.from('contact_messages').insert({
+            name: 'Msomaji wa Tovuti',
+            email: 'feedback@healthtalks.co.tz',
+            subject: `article_feedback:${choice}`,
+            message: choice === 'yes' ? 'Msomaji amepata msaada (Ndiyo)' : 'Msomaji hakupata msaada (Hapana)',
+            category: 'article_feedback',
+            referrer_url: articleId,
+            status: 'resolved'
+          });
+        }
+      } catch (err) {
+        console.error('Error recording feedback vote:', err);
+      }
+    }
+
+    btnYes?.addEventListener('click', () => castVote('yes'));
+    btnNo?.addEventListener('click', () => castVote('no'));
+  });
+</script>

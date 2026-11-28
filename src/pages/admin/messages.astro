@@ -25,9 +25,41 @@ const resendApiKey = import.meta.env.RESEND_API_KEY || '';
         </p>
       </div>
 
-      <span class="rounded-full bg-primary px-3 py-1 text-xs font-bold text-dark-green border border-border">
+      <span class="rounded-xl bg-primary px-3 py-1 text-xs font-bold text-dark-green border border-border">
         Jumla: {messages.length}
       </span>
+    </div>
+
+    {/* Filter Tabs */}
+    <div class="flex flex-wrap items-center gap-2 border-b border-border pb-3">
+      <button
+        type="button"
+        class="filter-tab-btn rounded-xl bg-dark-green px-3.5 py-1.5 text-xs font-bold text-white shadow-2xs transition cursor-pointer"
+        data-filter="all"
+      >
+        Yote ({messages.length})
+      </button>
+      <button
+        type="button"
+        class="filter-tab-btn rounded-xl bg-white px-3.5 py-1.5 text-xs font-bold text-text-muted border border-border hover:border-dark-green hover:text-dark-green transition cursor-pointer"
+        data-filter="article_comment"
+      >
+        Maoni ya Makala ({messages.filter(m => m.category === 'article_comment').length})
+      </button>
+      <button
+        type="button"
+        class="filter-tab-btn rounded-xl bg-white px-3.5 py-1.5 text-xs font-bold text-text-muted border border-border hover:border-dark-green hover:text-dark-green transition cursor-pointer"
+        data-filter="article_feedback"
+      >
+        Kura za Makala ({messages.filter(m => m.category === 'article_feedback').length})
+      </button>
+      <button
+        type="button"
+        class="filter-tab-btn rounded-xl bg-white px-3.5 py-1.5 text-xs font-bold text-text-muted border border-border hover:border-dark-green hover:text-dark-green transition cursor-pointer"
+        data-filter="inquiry"
+      >
+        Mawasiliano ya Tovuti ({messages.filter(m => m.category !== 'article_comment' && m.category !== 'article_feedback').length})
+      </button>
     </div>
 
     <div class="rounded-2xl border border-border bg-white shadow-2xs overflow-hidden">
@@ -35,21 +67,43 @@ const resendApiKey = import.meta.env.RESEND_API_KEY || '';
         <div class="p-8 text-center text-text-muted text-sm">Hakuna ujumbe uliopokelewa bado.</div>
       ) : (
         <div class="divide-y border-border">
-          {messages.map(msg => (
-            <div class="p-4 sm:p-6 hover:bg-primary-soft/10 transition" data-msg-id={msg.id}>
+          {messages.map(msg => {
+            const isComment = msg.category === 'article_comment';
+            const isFeedback = msg.category === 'article_feedback';
+            const categoryType = isComment ? 'article_comment' : isFeedback ? 'article_feedback' : 'inquiry';
+
+            return (
+            <div class="message-card p-4 sm:p-6 hover:bg-primary-soft/10 transition" data-msg-id={msg.id} data-category={categoryType}>
               <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div class="flex items-center gap-3">
-                  <div class="size-9 rounded-full bg-primary text-dark-green font-bold text-xs flex items-center justify-center border border-border">
+                  <div class="size-9 rounded-xl bg-primary/20 text-dark-green font-extrabold text-xs flex items-center justify-center border border-primary/40">
                     {msg.name ? msg.name.slice(0, 2).toUpperCase() : 'HT'}
                   </div>
                   <div>
-                    <h3 class="font-bold text-text text-sm sm:text-base">{msg.name || 'Mtumaji'}</h3>
-                    <div class="flex items-center gap-2 text-xs text-text-muted">
+                    <div class="flex items-center gap-2">
+                      <h3 class="font-bold text-text text-sm sm:text-base">{msg.name || 'Mtumaji'}</h3>
+                      {isComment ? (
+                        <span class="rounded bg-sky-100 text-sky-800 px-2 py-0.5 text-[10px] font-bold">Maoni ya Makala</span>
+                      ) : isFeedback ? (
+                        <span class="rounded bg-emerald-100 text-emerald-800 px-2 py-0.5 text-[10px] font-bold">Kura ya Makala</span>
+                      ) : (
+                        <span class="rounded bg-neutral-100 text-neutral-700 px-2 py-0.5 text-[10px] font-bold">Mawasiliano</span>
+                      )}
+                    </div>
+                    <div class="flex items-center gap-2 text-xs text-text-muted mt-0.5">
                       <span class="font-medium text-dark-green">{msg.email}</span>
                       {msg.phone && (
                         <>
                           <span>·</span>
                           <span>{msg.phone}</span>
+                        </>
+                      )}
+                      {msg.referrer_url && (
+                        <>
+                          <span>·</span>
+                          <a href={`/blog/${msg.referrer_url}`} target="_blank" class="text-accent font-bold hover:underline">
+                            Makala: {msg.referrer_url} ↗
+                          </a>
                         </>
                       )}
                     </div>
@@ -58,7 +112,7 @@ const resendApiKey = import.meta.env.RESEND_API_KEY || '';
 
                 <div class="flex items-center gap-3">
                   <span
-                    class={`rounded-full px-2.5 py-0.5 text-xs font-bold ${
+                    class={`rounded-md px-2.5 py-0.5 text-xs font-bold ${
                       msg.status === 'resolved'
                         ? 'bg-emerald-100 text-emerald-800'
                         : 'bg-amber-100 text-amber-800'
@@ -69,7 +123,7 @@ const resendApiKey = import.meta.env.RESEND_API_KEY || '';
                   <span class="text-xs text-text-muted">
                     {new Date(msg.created_at).toLocaleDateString('sw-TZ')}
                   </span>
-                  {msg.email && (
+                  {msg.email && msg.email !== 'feedback@healthtalks.co.tz' && (
                     <button
                       type="button"
                       class="reply-msg-btn inline-flex items-center gap-1.5 rounded-lg bg-dark-green px-3 py-1.5 text-xs font-bold text-white hover:bg-accent transition cursor-pointer"
@@ -97,7 +151,8 @@ const resendApiKey = import.meta.env.RESEND_API_KEY || '';
                 {msg.message}
               </p>
             </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>
@@ -206,6 +261,30 @@ const resendApiKey = import.meta.env.RESEND_API_KEY || '';
     const replyForm = document.getElementById('reply-form');
     const replyStatus = document.getElementById('reply-status-banner');
     const sendBtn = document.getElementById('send-reply-btn');
+
+    // Filter tabs logic
+    const filterTabs = document.querySelectorAll('.filter-tab-btn');
+    const messageCards = document.querySelectorAll('.message-card');
+
+    filterTabs.forEach(tab => {
+      tab.addEventListener('click', () => {
+        const filter = (tab as HTMLElement).dataset.filter;
+
+        filterTabs.forEach(t => {
+          t.className = 'filter-tab-btn rounded-xl bg-white px-3.5 py-1.5 text-xs font-bold text-text-muted border border-border hover:border-dark-green hover:text-dark-green transition cursor-pointer';
+        });
+        tab.className = 'filter-tab-btn rounded-xl bg-dark-green px-3.5 py-1.5 text-xs font-bold text-white shadow-2xs transition cursor-pointer';
+
+        messageCards.forEach(card => {
+          const cat = (card as HTMLElement).dataset.category;
+          if (filter === 'all' || cat === filter) {
+            card.classList.remove('hidden');
+          } else {
+            card.classList.add('hidden');
+          }
+        });
+      });
+    });
 
     // Reply Image Attachment
     const replyImgFile = document.getElementById('reply-image-file');
