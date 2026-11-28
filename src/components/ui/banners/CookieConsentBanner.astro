@@ -17,30 +17,31 @@ const description = isSwahili
   : 'HealthTalks uses cookies to ensure medical content security, preserve language preferences, optimize health video streaming, and deliver evidence-based preventative wellness guides tailored to your interests.';
 ---
 
-<!-- Extreme Large Cookie Consent Banner (Fully Responsive for Mobile & Desktop) -->
+<!-- Enterprise Cookie Consent Banner -->
 <aside
   id="ht-cookie-consent-banner"
-  class="fixed bottom-0 inset-x-0 z-100 hidden translate-y-full opacity-0 transition-all duration-500 ease-out p-2 sm:p-4 lg:p-6 pointer-events-none"
+  class="fixed bottom-0 inset-x-0 z-100 hidden translate-y-full opacity-0 transition-all duration-300 ease-out p-3 sm:p-5 pointer-events-none"
   role="region"
-  aria-label="Cookie Consent"
+  aria-label="Sera ya Vidakuzi"
 >
-  <div class="mx-auto max-w-5xl max-h-[88dvh] overflow-y-auto rounded-3xl border-2 border-dark-green/30 bg-white/98 shadow-3xl backdrop-blur-xl pointer-events-auto">
-    <!-- Top Accent Bar -->
-    <div class="h-2 w-full bg-gradient-to-r from-dark-green via-accent to-primary sticky top-0 z-10"></div>
+  <div class="mx-auto max-w-4xl max-h-[88dvh] overflow-y-auto rounded-2xl border border-neutral-300/90 bg-white shadow-2xl pointer-events-auto">
+    <!-- Clean Solid Top Accent -->
+    <div class="h-1 w-full bg-[#12380E] sticky top-0 z-10"></div>
 
-    <div class="p-4 sm:p-7 lg:p-9">
-      <!-- Header with Cookie Badge -->
-      <div class="flex items-start sm:items-center justify-between gap-3 border-b border-border/80 pb-4">
+    <div class="p-5 sm:p-7">
+      <!-- Header -->
+      <div class="flex items-start sm:items-center justify-between gap-3 border-b border-neutral-200 pb-4">
         <div class="flex items-center gap-3">
-          <div class="flex size-11 sm:size-14 shrink-0 items-center justify-center rounded-2xl bg-primary-soft text-2xl sm:text-3xl shadow-xs border border-border">
-            🍪
+          <div class="flex size-10 sm:size-11 shrink-0 items-center justify-center rounded-lg bg-neutral-100 text-dark-green border border-neutral-200">
+            <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            </svg>
           </div>
           <div>
-            <div class="inline-flex items-center gap-1.5 rounded-full bg-dark-green/10 px-2.5 py-0.5 text-[11px] sm:text-xs font-bold text-dark-green">
-              <span class="size-2 rounded-full bg-accent animate-pulse"></span>
-              {isSwahili ? 'Sera ya Vidakuzi na Faragha' : 'Cookie & Privacy Compliance'}
+            <div class="text-[11px] font-bold uppercase tracking-wider text-dark-green">
+              {isSwahili ? 'Sera ya Faragha na Vidakuzi' : 'Privacy & Cookie Compliance'}
             </div>
-            <h2 class="mt-0.5 text-lg sm:text-2xl lg:text-3xl font-extrabold tracking-tight text-dark-green">
+            <h2 class="mt-0.5 text-base sm:text-xl font-bold tracking-tight text-neutral-900">
               {title}
             </h2>
           </div>
@@ -49,92 +50,86 @@ const description = isSwahili
         <button
           type="button"
           id="ht-cookie-close-icon"
-          class="size-8 shrink-0 rounded-full border border-border text-text-muted hover:bg-neutral-100 hover:text-dark-green transition flex items-center justify-center text-sm font-bold cursor-pointer"
-          aria-label="Close"
+          class="size-8 shrink-0 rounded-lg border border-neutral-200 text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900 transition flex items-center justify-center cursor-pointer"
+          aria-label="Funga"
         >
-          ✕
+          <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
         </button>
       </div>
 
       <!-- Main Description -->
-      <p class="mt-3 text-xs sm:text-sm lg:text-base leading-relaxed text-text">
+      <p class="mt-3 text-xs sm:text-sm leading-relaxed text-neutral-600">
         {description}
       </p>
 
-      <!-- Mobile quick summary pill -->
-      <div class="mt-3 flex sm:hidden items-center justify-around gap-2 rounded-xl bg-primary-soft/60 px-3 py-2 text-[11px] font-bold text-dark-green border border-border/80">
-        <span class="flex items-center gap-1">🔒 {isSwahili ? 'Ulinzi' : 'Security'}</span>
-        <span>•</span>
-        <span class="flex items-center gap-1">📊 {isSwahili ? 'Uchambuzi' : 'Analytics'}</span>
-        <span>•</span>
-        <span class="flex items-center gap-1">🎯 {isSwahili ? 'Mapendeleo' : 'Preferences'}</span>
-      </div>
-
-      <!-- 3 Feature Pillars / Cookie Types (visible on tablet & desktop) -->
-      <div class="mt-5 hidden sm:grid grid-cols-1 md:grid-cols-3 gap-4">
+      <!-- 3 Feature Pillars / Cookie Types -->
+      <div class="mt-4 grid grid-cols-1 md:grid-cols-3 gap-3">
         <!-- Pillar 1: Essential -->
-        <div class="rounded-2xl border border-border bg-bg/60 p-4 transition hover:border-dark-green/30">
+        <div class="rounded-xl border border-neutral-200 bg-neutral-50/70 p-3.5">
           <div class="flex items-center justify-between">
-            <span class="text-xs font-bold uppercase tracking-wider text-dark-green flex items-center gap-1.5">
-              <span>🔒</span> {isSwahili ? 'Vidakuzi vya Lazima' : 'Strictly Necessary'}
+            <span class="text-xs font-bold text-neutral-800">
+              {isSwahili ? 'Vidakuzi vya Lazima' : 'Strictly Necessary'}
             </span>
-            <span class="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800">
-              {isSwahili ? 'Inahitajika' : 'Always Active'}
+            <span class="rounded bg-neutral-200/80 px-1.5 py-0.5 text-[10px] font-bold text-neutral-700">
+              {isSwahili ? 'Kazi Kuu' : 'Active'}
             </span>
           </div>
-          <p class="mt-2 text-xs text-text-muted leading-relaxed">
+          <p class="mt-1.5 text-xs text-neutral-500 leading-relaxed">
             {isSwahili
-              ? 'Huwezesha urambazaji salama, ulinzi wa tovuti dhidi ya mashambulizi, na ufikiaji wa mfumo.'
-              : 'Essential for site security, basic navigation, and reliable access to medical content.'}
+              ? 'Huwezesha urambazaji salama na ulinzi wa tovuti dhidi ya mashambulizi.'
+              : 'Essential for site security, basic navigation, and reliable system access.'}
           </p>
         </div>
 
         <!-- Pillar 2: Analytics -->
-        <div class="rounded-2xl border border-border bg-bg/60 p-4 transition hover:border-dark-green/30">
+        <div class="rounded-xl border border-neutral-200 bg-neutral-50/70 p-3.5">
           <div class="flex items-center justify-between">
-            <span class="text-xs font-bold uppercase tracking-wider text-dark-green flex items-center gap-1.5">
-              <span>📊</span> {isSwahili ? 'Uchambuzi & Utendaji' : 'Analytics & Insights'}
+            <span class="text-xs font-bold text-neutral-800">
+              {isSwahili ? 'Uchambuzi & Utendaji' : 'Analytics & Insights'}
             </span>
-            <span class="rounded-full bg-primary-soft px-2 py-0.5 text-[10px] font-bold text-dark-green">
-              {isSwahili ? 'Imeboreshwa' : 'Optimized'}
+            <span class="rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-800">
+              {isSwahili ? 'Utendaji' : 'Analytics'}
             </span>
           </div>
-          <p class="mt-2 text-xs text-text-muted leading-relaxed">
+          <p class="mt-1.5 text-xs text-neutral-500 leading-relaxed">
             {isSwahili
-              ? 'Hutusaidia kuelewa makala za afya zinazosomwa zaidi ili madaktari wetu waziandikie maelezo ya ziada.'
-              : 'Helps us identify the most impactful health stories so physicians can produce deeper guides.'}
+              ? 'Hutusaidia kuelewa makala za afya zinazosaidia wasomaji zaidi ili kuboresha maudhui.'
+              : 'Helps us identify the most impactful health stories so we can expand coverage.'}
           </p>
         </div>
 
         <!-- Pillar 3: Personalization -->
-        <div class="rounded-2xl border border-border bg-bg/60 p-4 transition hover:border-dark-green/30">
+        <div class="rounded-xl border border-neutral-200 bg-neutral-50/70 p-3.5">
           <div class="flex items-center justify-between">
-            <span class="text-xs font-bold uppercase tracking-wider text-dark-green flex items-center gap-1.5">
-              <span>🎯</span> {isSwahili ? 'Mapendeleo Binafsi' : 'Personalization'}
+            <span class="text-xs font-bold text-neutral-800">
+              {isSwahili ? 'Mapendeleo Binafsi' : 'Personalization'}
             </span>
-            <span class="rounded-full bg-primary-soft px-2 py-0.5 text-[10px] font-bold text-dark-green">
+            <span class="rounded bg-neutral-200/80 px-1.5 py-0.5 text-[10px] font-bold text-neutral-700">
               {isSwahili ? 'Hiari' : 'Optional'}
             </span>
           </div>
-          <p class="mt-2 text-xs text-text-muted leading-relaxed">
+          <p class="mt-1.5 text-xs text-neutral-500 leading-relaxed">
             {isSwahili
-              ? 'Hukumbuka lugha unayopendelea (Kiswahili/English) na mada za afya unazofuatilia mara kwa mara.'
-              : 'Remembers your language choice and health topics of interest for a smoother experience.'}
+              ? 'Hukumbuka lugha unayopendelea (Kiswahili/English) na mada unazofuatilia.'
+              : 'Remembers your language choice and health topics of interest.'}
           </p>
         </div>
       </div>
 
       <!-- Action Buttons Bar -->
-      <div class="mt-5 sm:mt-7 flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 border-t border-border/80 pt-4 sm:pt-6">
-        <p class="text-[11px] sm:text-xs text-text-muted text-center sm:text-left">
-          {isSwahili ? 'Kwa kubofya "Kubali Yote", unakubali matumizi yetu ya vidakuzi.' : 'By clicking "Accept All", you agree to our comprehensive cookie policy.'}
+      <div class="mt-5 flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-3 border-t border-neutral-200 pt-4">
+        <p class="text-[11px] text-neutral-500 text-center sm:text-left">
+          {isSwahili ? 'Kwa kubofya "Kubali Yote", unakubali matumizi yetu ya vidakuzi.' : 'By clicking "Accept All", you agree to our cookie policy.'}
         </p>
 
-        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3">
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
           <button
             type="button"
             id="ht-cookie-reject-btn"
-            class="rounded-xl sm:rounded-2xl border-2 border-border bg-white px-4 py-2.5 sm:px-5 sm:py-3 text-xs sm:text-sm font-bold text-text hover:bg-neutral-100 hover:border-dark-green/40 transition cursor-pointer text-center"
+            class="rounded-lg border border-neutral-300 bg-white px-4 py-2 text-xs font-bold text-neutral-700 hover:bg-neutral-50 transition cursor-pointer text-center"
           >
             {isSwahili ? 'Vidakuzi vya Lazima Tu' : 'Essential Only'}
           </button>
@@ -142,9 +137,9 @@ const description = isSwahili
           <button
             type="button"
             id="ht-cookie-accept-btn"
-            class="rounded-xl sm:rounded-2xl bg-dark-green px-5 py-2.5 sm:px-7 sm:py-3 text-xs sm:text-sm font-extrabold text-white shadow-md hover:bg-accent hover:shadow-lg transition cursor-pointer text-center"
+            class="rounded-lg bg-dark-green px-5 py-2 text-xs font-bold text-white shadow-xs hover:bg-[#14470e] transition cursor-pointer text-center"
           >
-            {isSwahili ? '✓ Kubali Vidakuzi Vyote' : '✓ Accept All Cookies'}
+            {isSwahili ? 'Kubali Vidakuzi Vyote' : 'Accept All Cookies'}
           </button>
         </div>
       </div>
@@ -174,14 +169,14 @@ const description = isSwahili
       banner.classList.add('translate-y-full', 'opacity-0');
       setTimeout(() => {
         banner.classList.add('hidden');
-      }, 500);
+      }, 300);
 
       // Save consent
       try {
         localStorage.setItem('ht_cookie_consent_status', 'dismissed');
       } catch (e) {}
 
-      // Trigger the Extreme Newsletter Popup immediately after cookies banner is handled!
+      // Trigger the Enterprise Newsletter Popup immediately after cookies banner is handled
       window.dispatchEvent(new CustomEvent('ht:cookies-handled'));
     }
 
@@ -206,14 +201,11 @@ const description = isSwahili
     } catch (e) {}
 
     if (!status) {
-      // Show cookies banner after 600ms of visiting site
       setTimeout(showBanner, 600);
     } else {
-      // If cookies already handled on previous visits, signal immediately
       setTimeout(() => {
         window.dispatchEvent(new CustomEvent('ht:cookies-handled'));
       }, 800);
     }
   });
 </script>
-

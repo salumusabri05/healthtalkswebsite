@@ -1,7 +1,6 @@
 ---
 import FooterSocialLink from '@components/ui/links/FooterSocialLink.astro';
 import EmailFooterInput from '@components/ui/forms/input/EmailFooterInput.astro';
-import DemoForm from '@components/ui/forms/DemoForm.astro';
 import Icon from '@components/ui/icons/Icon.astro';
 import BrandLogo from '@components/BrandLogo.astro';
 import { SITE } from '@data/constants';
@@ -17,6 +16,9 @@ const { locale: propLocale } = Astro.props;
 const locale = propLocale ?? Astro.locals.locale ?? 'sw';
 const t = getCopy(locale);
 const footer = t.nav.footer;
+
+const supabaseUrl = import.meta.env.PUBLIC_SUPABASE_URL || 'https://rgbnwbeyrjxmgmamwdgd.supabase.co';
+const supabaseKey = import.meta.env.PUBLIC_SUPABASE_ANON_KEY || 'sb_publishable_pUt09HHUUL-0pB6X9AsF8g_GpB5bKik';
 ---
 
 <footer class="w-full bg-dark-green text-white">
@@ -32,12 +34,13 @@ const footer = t.nav.footer;
           <h3 class="font-bold text-white">
             {footer.sectionTitles[section.id]}
           </h3>
+
           <ul class="mt-3 grid space-y-3">
             {section.links.map(link => (
               <li>
                 <a
                   href={localePath(locale, link.path)}
-                  class="inline-flex gap-x-2 rounded-lg text-white/80 ring-accent outline-hidden transition duration-300 hover:text-white focus-visible:ring-2"
+                  class="inline-flex gap-x-2 text-white/70 ring-accent outline-hidden transition duration-300 hover:text-white focus-visible:ring-3"
                 >
                   {footer.links[link.id]}
                 </a>
@@ -57,12 +60,14 @@ const footer = t.nav.footer;
           {footer.stayUpToDate}
         </h3>
 
-        <DemoForm successMessage={footer.newsletterDemoMessage}>
+        <!-- Real Supabase Newsletter Form in Footer -->
+        <form id="footer-newsletter-form">
           <EmailFooterInput />
+          <p id="footer-newsletter-status" class="hidden mt-2 text-xs font-bold"></p>
           <p class="mt-3 text-sm text-white/80">
             {footer.stayUpToDateContent}
           </p>
-        </DemoForm>
+        </form>
       </div>
     </div>
 
@@ -99,11 +104,69 @@ const footer = t.nav.footer;
         </FooterSocialLink>
       </div>
     </div>
-
-    <script>
-      const year = new Date().getFullYear();
-      const element = document.getElementById('current-year');
-      element!.innerText = year.toString();
-    </script>
   </div>
 </footer>
+
+<script is:inline>
+  const year = new Date().getFullYear();
+  const element = document.getElementById('current-year');
+  element.innerText = year.toString();
+</script>
+
+<script is:inline define:vars={{ supabaseUrl, supabaseKey, locale }}>
+  document.addEventListener('DOMContentLoaded', () => {
+    const form = document.getElementById('footer-newsletter-form');
+    const input = document.getElementById('footer-input');
+    const status = document.getElementById('footer-newsletter-status');
+
+    form?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = input?.value?.trim();
+      if (!email) return;
+
+      const submitBtn = form.querySelector('button[type="submit"]');
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = '...';
+      }
+
+      try {
+        const res = await fetch(`${supabaseUrl}/rest/v1/newsletter_subscribers`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            apikey: supabaseKey,
+            Authorization: `Bearer ${supabaseKey}`,
+            Prefer: 'return=minimal',
+          },
+          body: JSON.stringify({
+            email,
+            source: 'footer',
+            is_active: true,
+          }),
+        });
+
+        if (res.status === 201 || res.status === 200) {
+          status.textContent = locale === 'sw' ? '✓ Umefanikiwa kujiunga na jarida!' : '✓ Successfully subscribed to newsletter!';
+          status.className = 'mt-2 text-xs font-bold text-primary block';
+          input.value = '';
+        } else if (res.status === 409) {
+          status.textContent = locale === 'sw' ? '✓ Barua pepe hii tayari imejiunga!' : '✓ This email is already subscribed!';
+          status.className = 'mt-2 text-xs font-bold text-primary block';
+        } else {
+          status.textContent = locale === 'sw' ? 'Hitilafu imetokea. Jaribu tena.' : 'An error occurred. Please try again.';
+          status.className = 'mt-2 text-xs font-bold text-red-300 block';
+        }
+      } catch (err) {
+        console.error('Footer newsletter error:', err);
+        status.textContent = locale === 'sw' ? 'Hitilafu ya mtandao. Jaribu tena.' : 'Network error. Please try again.';
+        status.className = 'mt-2 text-xs font-bold text-red-300 block';
+      } finally {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = locale === 'sw' ? 'Jiunge' : 'Subscribe';
+        }
+      }
+    });
+  });
+</script>
