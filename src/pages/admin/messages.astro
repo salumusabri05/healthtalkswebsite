@@ -8,6 +8,7 @@ const { data: rawMessages } = await supabase
   .order('created_at', { ascending: false });
 
 const messages = rawMessages || [];
+const resendApiKey = import.meta.env.RESEND_API_KEY || '';
 ---
 
 <AdminLayout title="Ujumbe wa Wasomaji" activeNav="messages">
@@ -18,7 +19,7 @@ const messages = rawMessages || [];
           Ujumbe wa Wasomaji (Contact Inquiries)
         </h1>
         <p class="mt-1 text-sm text-text-muted">
-          Pitia maswali na maoni yaliyotumwa na wasomaji kupitia fomu ya mawasiliano.
+          Pitia maswali na maoni yaliyotumwa na wasomaji, na uwajibu moja kwa moja kwa barua pepe kupitia Resend.
         </p>
       </div>
 
@@ -33,7 +34,7 @@ const messages = rawMessages || [];
       ) : (
         <div class="divide-y divide-border">
           {messages.map(msg => (
-            <div class="p-4 sm:p-6 hover:bg-primary-soft/10 transition">
+            <div class="p-4 sm:p-6 hover:bg-primary-soft/10 transition" data-msg-id={msg.id}>
               <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div class="flex items-center gap-3">
                   <div class="size-9 rounded-full bg-primary-soft text-dark-green font-bold text-xs flex items-center justify-center border border-border">
@@ -42,7 +43,7 @@ const messages = rawMessages || [];
                   <div>
                     <h3 class="font-bold text-text text-sm sm:text-base">{msg.name || 'Mtumaji'}</h3>
                     <div class="flex items-center gap-2 text-xs text-text-muted">
-                      <span>{msg.email}</span>
+                      <span class="font-medium text-dark-green">{msg.email}</span>
                       {msg.phone && (
                         <>
                           <span>·</span>
@@ -66,6 +67,21 @@ const messages = rawMessages || [];
                   <span class="text-xs text-text-muted">
                     {new Date(msg.created_at).toLocaleDateString('sw-TZ')}
                   </span>
+                  {msg.email && (
+                    <button
+                      type="button"
+                      class="reply-msg-btn inline-flex items-center gap-1.5 rounded-lg bg-dark-green px-3 py-1.5 text-xs font-bold text-white hover:bg-accent transition cursor-pointer"
+                      data-email={msg.email}
+                      data-name={msg.name || 'Msomaji'}
+                      data-subject={msg.subject || 'Ujumbe wa HealthTalks'}
+                    >
+                      <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="9 17 4 12 9 7" />
+                        <path d="M20 18v-2a4 4 0 0 0-4-4H4" />
+                      </svg>
+                      Jibu (Reply)
+                    </button>
+                  )}
                 </div>
               </div>
 
@@ -84,5 +100,168 @@ const messages = rawMessages || [];
       )}
     </div>
   </div>
-</AdminLayout>
 
+  {/* Reply Modal */}
+  <div id="reply-modal" class="fixed inset-0 z-50 hidden bg-text/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="relative w-full max-w-xl rounded-3xl bg-white p-6 sm:p-8 shadow-2xl border border-border">
+      <div class="flex items-center justify-between border-b border-border pb-4">
+        <div>
+          <h2 class="text-lg font-extrabold text-dark-green">Jibu Ujumbe wa Msomaji</h2>
+          <p class="text-xs text-text-muted">Barua pepe itatumwa kutoka <span class="font-bold text-dark-green">info@healthtalks.co.tz</span></p>
+        </div>
+        <button type="button" id="close-reply-modal-btn" class="size-8 rounded-full border border-border text-text-muted hover:text-text flex items-center justify-center cursor-pointer">✕</button>
+      </div>
+
+      <form id="reply-form" class="mt-5 space-y-4">
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-text">Mpokeaji (To)</label>
+          <input
+            type="email"
+            id="reply-to"
+            readonly
+            class="mt-1 block w-full rounded-xl border border-border bg-neutral-100 px-3.5 py-2 text-sm text-text font-medium cursor-not-allowed"
+          />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-text">Kichwa cha Habari (Subject) *</label>
+          <input
+            type="text"
+            id="reply-subject"
+            required
+            class="mt-1 block w-full rounded-xl border border-border bg-bg px-3.5 py-2 text-sm text-text focus:outline-none focus:border-accent"
+          />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-text">Ujumbe wa Majibu (Reply Message) *</label>
+          <textarea
+            id="reply-body"
+            rows="6"
+            required
+            placeholder="Habari, asante kwa kuwasiliana na HealthTalks..."
+            class="mt-1 block w-full rounded-xl border border-border bg-bg p-3.5 text-sm text-text focus:outline-none focus:border-accent leading-relaxed"
+          ></textarea>
+        </div>
+
+        <div id="reply-status-banner" class="hidden rounded-xl p-3 text-xs font-semibold"></div>
+
+        <div class="pt-3 flex justify-end gap-2 border-t border-border">
+          <button type="button" id="cancel-reply-modal-btn" class="px-4 py-2 text-xs font-bold text-text-muted hover:text-text cursor-pointer">Ghairi</button>
+          <button
+            type="submit"
+            id="send-reply-btn"
+            class="inline-flex items-center gap-2 rounded-xl bg-dark-green px-5 py-2 text-xs font-bold text-white hover:bg-accent transition cursor-pointer"
+          >
+            <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="9 17 4 12 9 7" />
+              <path d="M20 18v-2a4 4 0 0 0-4-4H4" />
+            </svg>
+            <span>Tuma Jibu (Send Reply)</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script define:vars={{ resendApiKey }}>
+    const replyModal = document.getElementById('reply-modal');
+    const closeBtn = document.getElementById('close-reply-modal-btn');
+    const cancelBtn = document.getElementById('cancel-reply-modal-btn');
+    const replyForm = document.getElementById('reply-form');
+    const replyStatus = document.getElementById('reply-status-banner');
+    const sendBtn = document.getElementById('send-reply-btn');
+
+    closeBtn?.addEventListener('click', () => replyModal?.classList.add('hidden'));
+    cancelBtn?.addEventListener('click', () => replyModal?.classList.add('hidden'));
+
+    let currentRecipientName = '';
+
+    document.querySelectorAll('.reply-msg-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const email = btn.getAttribute('data-email');
+        const name = btn.getAttribute('data-name');
+        const subject = btn.getAttribute('data-subject');
+
+        currentRecipientName = name;
+        document.getElementById('reply-to').value = email;
+        document.getElementById('reply-subject').value = subject.startsWith('Re:') ? subject : `Re: ${subject}`;
+        document.getElementById('reply-body').value = `Habari ${name},\n\nAsante kwa kuwasiliana na HealthTalks. Kuhusu swali/maoni yako:\n\n`;
+
+        replyStatus?.classList.add('hidden');
+        replyModal?.classList.remove('hidden');
+      });
+    });
+
+    replyForm?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const toEmail = document.getElementById('reply-to')?.value.trim();
+      const subject = document.getElementById('reply-subject')?.value.trim();
+      const body = document.getElementById('reply-body')?.value.trim();
+
+      if (!toEmail || !subject || !body) return;
+
+      if (!resendApiKey) {
+        alert('Resend API Key haijasanidiwa kwenye mfumo.');
+        return;
+      }
+
+      sendBtn.disabled = true;
+      sendBtn.innerHTML = 'Inatuma jibu...';
+      replyStatus.classList.remove('hidden', 'bg-red-100', 'text-red-800', 'bg-emerald-100', 'text-emerald-800');
+      replyStatus.classList.add('bg-amber-100', 'text-amber-800');
+      replyStatus.textContent = 'Inatuma jibu kupitia Resend...';
+
+      const formattedHtml = `
+        <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; background-color: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; overflow: hidden;">
+          <div style="background-color: #12380E; padding: 20px 24px;">
+            <h2 style="color: #ffffff; margin: 0; font-size: 18px; font-weight: 800;">HealthTalks Tanzania</h2>
+            <p style="color: #A8E08A; margin: 4px 0 0 0; font-size: 12px;">Timu ya Huduma kwa Wasomaji</p>
+          </div>
+          <div style="padding: 24px; color: #1f2937; line-height: 1.6; font-size: 14px;">
+            ${body.replace(/\n/g, '<br>')}
+          </div>
+          <div style="background-color: #f9fafb; padding: 16px 24px; border-top: 1px solid #e5e7eb; font-size: 12px; color: #6b7280;">
+            <p style="margin: 0;">Barua pepe hii imetumwa na HealthTalks Support (info@healthtalks.co.tz).</p>
+          </div>
+        </div>
+      `;
+
+      try {
+        const res = await fetch('https://api.resend.com/emails', {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${resendApiKey}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            from: 'HealthTalks <info@healthtalks.co.tz>',
+            to: [toEmail],
+            subject: subject,
+            html: formattedHtml,
+          }),
+        });
+
+        if (res.ok) {
+          replyStatus.classList.remove('bg-amber-100', 'text-amber-800');
+          replyStatus.classList.add('bg-emerald-100', 'text-emerald-800');
+          replyStatus.textContent = 'Jibu limetumwa kikamilifu kwa barua pepe ya msomaji!';
+          setTimeout(() => {
+            replyModal?.classList.add('hidden');
+          }, 1800);
+        } else {
+          const errData = await res.json().catch(() => ({}));
+          throw new Error(errData.message || 'Hitilafu ya Resend.');
+        }
+      } catch (err) {
+        console.error(err);
+        replyStatus.classList.remove('bg-amber-100', 'text-amber-800');
+        replyStatus.classList.add('bg-red-100', 'text-red-800');
+        replyStatus.textContent = `Hitilafu: ${err.message || 'Haikuweza kutuma barua pepe.'}`;
+      } finally {
+        sendBtn.disabled = false;
+        sendBtn.innerHTML = 'Tuma Jibu (Send Reply)';
+      }
+    });
+  </script>
+</AdminLayout>
