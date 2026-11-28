@@ -189,11 +189,11 @@ const supabaseKey = import.meta.env.PUBLIC_SUPABASE_ANON_KEY || 'sb_publishable_
   </div>
 </div>
 
-<!-- Floating Re-open Button for Newsletter (bottom-left) -->
+<!-- Floating Re-open Button for Newsletter (bottom-left, offset from corner cookie button) -->
 <button
   type="button"
   id="ht-newsletter-reopen-btn"
-  class="fixed bottom-5 left-5 z-40 hidden items-center gap-2 rounded-lg border border-neutral-300 bg-white px-3.5 py-2 text-xs font-bold text-dark-green shadow-lg backdrop-blur-md transition hover:bg-neutral-50 cursor-pointer"
+  class="fixed bottom-5 left-18 sm:left-20 z-40 hidden items-center gap-2 rounded-lg border border-neutral-300 bg-white px-3.5 py-2 text-xs font-bold text-dark-green shadow-lg backdrop-blur-md transition hover:bg-neutral-50 cursor-pointer"
   title={isSwahili ? 'Fungua Jarida la Afya' : 'Open Health Newsletter'}
 >
   <svg class="size-4 shrink-0 text-dark-green" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">

@@ -7,191 +7,203 @@ interface Props {
 
 const { locale = 'sw' } = Astro.props;
 const isSwahili = locale === 'sw';
-
-const title = isSwahili
-  ? 'Faragha Yako na Uzoefu Wako wa Kiafya Ni Kipaumbele Chetu'
-  : 'Your Privacy and Health Literacy Experience are Our Priority';
-
-const description = isSwahili
-  ? 'HealthTalks inatumia vidakuzi (cookies) kuhakikisha usalama wa maudhui ya kitabibu, kuhifadhi mapendeleo yako ya lugha, kuboresha utendaji wa video za afya, na kukuletea makala sahihi za ustawi kulingana na miongozo ya kisayansi.'
-  : 'HealthTalks uses cookies to ensure medical content security, preserve language preferences, optimize health video streaming, and deliver evidence-based preventative wellness guides tailored to your interests.';
 ---
 
-<!-- Enterprise Cookie Consent Banner -->
+<!-- PremierLabs Style HealthTalks Cookie Consent Banner (Positioned Bottom-Left) -->
 <aside
   id="ht-cookie-consent-banner"
-  class="fixed bottom-0 inset-x-0 z-100 hidden translate-y-full opacity-0 transition-all duration-300 ease-out p-3 sm:p-5 pointer-events-none"
+  class="fixed bottom-4 left-4 sm:bottom-6 sm:left-6 z-100 hidden max-w-2xl w-[calc(100vw-2rem)] translate-y-8 opacity-0 transition-all duration-300 ease-out pointer-events-none"
   role="region"
   aria-label="Sera ya Vidakuzi"
 >
-  <div class="mx-auto max-w-4xl max-h-[88dvh] overflow-y-auto rounded-2xl border border-neutral-300/90 bg-white shadow-2xl pointer-events-auto">
-    <!-- Clean Solid Top Accent -->
-    <div class="h-1 w-full bg-[#12380E] sticky top-0 z-10"></div>
+  <div class="relative rounded-2xl border border-neutral-200/90 bg-white p-5 sm:p-6 shadow-2xl pointer-events-auto">
+    <!-- Top Row: Icon + Content + Action Buttons Stack -->
+    <div class="flex flex-col sm:flex-row sm:items-start gap-4 sm:gap-5">
+      <!-- Circular Cookie Badge on Left -->
+      <div class="flex size-12 sm:size-13 shrink-0 items-center justify-center rounded-full bg-dark-green text-white shadow-md border-2 border-white">
+        <svg class="size-6 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2a10 10 0 1 0 10 10 4 4 0 0 1-5-5 4 4 0 0 1-5-5" />
+          <path d="M8.5 8.5v.01" />
+          <path d="M16 15.5v.01" />
+          <path d="M12 12v.01" />
+          <path d="M11 17v.01" />
+          <path d="M7 14v.01" />
+        </svg>
+      </div>
 
-    <div class="p-5 sm:p-7">
-      <!-- Header -->
-      <div class="flex items-start sm:items-center justify-between gap-3 border-b border-neutral-200 pb-4">
-        <div class="flex items-center gap-3">
-          <div class="flex size-10 sm:size-11 shrink-0 items-center justify-center rounded-lg bg-neutral-100 text-dark-green border border-neutral-200">
-            <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-            </svg>
-          </div>
-          <div>
-            <div class="text-[11px] font-bold uppercase tracking-wider text-dark-green">
-              {isSwahili ? 'Sera ya Faragha na Vidakuzi' : 'Privacy & Cookie Compliance'}
-            </div>
-            <h2 class="mt-0.5 text-base sm:text-xl font-bold tracking-tight text-neutral-900">
-              {title}
-            </h2>
-          </div>
-        </div>
+      <!-- Main Center Content -->
+      <div class="flex-1 min-w-0">
+        <h3 class="text-base sm:text-lg font-bold text-neutral-900 tracking-tight">
+          {isSwahili ? 'Tunajali faragha yako' : 'We care about your privacy'}
+        </h3>
+        <p class="mt-1.5 text-xs sm:text-sm text-neutral-600 leading-relaxed font-normal">
+          {isSwahili
+            ? 'Kwa kubofya “Kubali vidakuzi vyote”, unakubali kuhifadhi vidakuzi kwenye kifaa chako ili kuboresha urambazaji, kuchanganua matumizi ya tovuti, na kuendeleza elimu ya afya.'
+            : 'By clicking “Accept all cookies”, you agree to the storing of cookies on your device to enhance site navigation, analyze site usage, and assist in our health education efforts.'}
+        </p>
+      </div>
+
+      <!-- Vertical Action Buttons Stack (Right) -->
+      <div class="flex flex-col gap-2 shrink-0 sm:w-44 pt-1 sm:pt-0">
+        <button
+          type="button"
+          id="ht-cookie-accept-btn"
+          class="w-full rounded-lg bg-dark-green px-4 py-2.5 text-xs font-bold text-white shadow-xs hover:bg-[#14470e] transition cursor-pointer text-center"
+        >
+          {isSwahili ? 'Kubali vidakuzi vyote' : 'Accept all cookies'}
+        </button>
 
         <button
           type="button"
-          id="ht-cookie-close-icon"
-          class="size-8 shrink-0 rounded-lg border border-neutral-200 text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900 transition flex items-center justify-center cursor-pointer"
-          aria-label="Funga"
+          id="ht-cookie-reject-btn"
+          class="w-full rounded-lg border border-neutral-300 bg-white px-4 py-2 text-xs font-bold text-neutral-700 hover:bg-neutral-50 transition cursor-pointer text-center"
         >
-          <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <line x1="18" y1="6" x2="6" y2="18" />
-            <line x1="6" y1="6" x2="18" y2="18" />
-          </svg>
+          {isSwahili ? 'Kataa visivyo vya lazima' : 'Reject all cookies'}
+        </button>
+
+        <button
+          type="button"
+          id="ht-cookie-pref-toggle"
+          class="text-xs font-semibold text-dark-green hover:underline cursor-pointer text-center pt-0.5"
+        >
+          {isSwahili ? 'Weka mapendeleo' : 'Manage preferences'}
         </button>
       </div>
+    </div>
 
-      <!-- Main Description -->
-      <p class="mt-3 text-xs sm:text-sm leading-relaxed text-neutral-600">
-        {description}
-      </p>
-
-      <!-- 3 Feature Pillars / Cookie Types -->
-      <div class="mt-4 grid grid-cols-1 md:grid-cols-3 gap-3">
-        <!-- Pillar 1: Essential -->
-        <div class="rounded-xl border border-neutral-200 bg-neutral-50/70 p-3.5">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-bold text-neutral-800">
-              {isSwahili ? 'Vidakuzi vya Lazima' : 'Strictly Necessary'}
-            </span>
-            <span class="rounded bg-neutral-200/80 px-1.5 py-0.5 text-[10px] font-bold text-neutral-700">
-              {isSwahili ? 'Kazi Kuu' : 'Active'}
-            </span>
-          </div>
-          <p class="mt-1.5 text-xs text-neutral-500 leading-relaxed">
-            {isSwahili
-              ? 'Huwezesha urambazaji salama na ulinzi wa tovuti dhidi ya mashambulizi.'
-              : 'Essential for site security, basic navigation, and reliable system access.'}
-          </p>
+    <!-- Expandable Preferences Panel (Toggled via "Manage preferences") -->
+    <div id="ht-cookie-pref-panel" class="hidden mt-4 pt-4 border-t border-neutral-200 space-y-3 text-xs">
+      <div class="flex items-center justify-between py-1">
+        <div>
+          <p class="font-bold text-neutral-900">{isSwahili ? 'Vidakuzi vya Lazima' : 'Strictly Necessary'}</p>
+          <p class="text-[11px] text-neutral-500">{isSwahili ? 'Huwezesha urambazaji na ulinzi wa tovuti.' : 'Essential for secure navigation.'}</p>
         </div>
-
-        <!-- Pillar 2: Analytics -->
-        <div class="rounded-xl border border-neutral-200 bg-neutral-50/70 p-3.5">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-bold text-neutral-800">
-              {isSwahili ? 'Uchambuzi & Utendaji' : 'Analytics & Insights'}
-            </span>
-            <span class="rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-800">
-              {isSwahili ? 'Utendaji' : 'Analytics'}
-            </span>
-          </div>
-          <p class="mt-1.5 text-xs text-neutral-500 leading-relaxed">
-            {isSwahili
-              ? 'Hutusaidia kuelewa makala za afya zinazosaidia wasomaji zaidi ili kuboresha maudhui.'
-              : 'Helps us identify the most impactful health stories so we can expand coverage.'}
-          </p>
-        </div>
-
-        <!-- Pillar 3: Personalization -->
-        <div class="rounded-xl border border-neutral-200 bg-neutral-50/70 p-3.5">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-bold text-neutral-800">
-              {isSwahili ? 'Mapendeleo Binafsi' : 'Personalization'}
-            </span>
-            <span class="rounded bg-neutral-200/80 px-1.5 py-0.5 text-[10px] font-bold text-neutral-700">
-              {isSwahili ? 'Hiari' : 'Optional'}
-            </span>
-          </div>
-          <p class="mt-1.5 text-xs text-neutral-500 leading-relaxed">
-            {isSwahili
-              ? 'Hukumbuka lugha unayopendelea (Kiswahili/English) na mada unazofuatilia.'
-              : 'Remembers your language choice and health topics of interest.'}
-          </p>
-        </div>
+        <span class="rounded bg-neutral-200/80 px-2 py-0.5 text-[10px] font-bold text-neutral-700">
+          {isSwahili ? 'Inahitajika' : 'Always Active'}
+        </span>
       </div>
 
-      <!-- Action Buttons Bar -->
-      <div class="mt-5 flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-3 border-t border-neutral-200 pt-4">
-        <p class="text-[11px] text-neutral-500 text-center sm:text-left">
-          {isSwahili ? 'Kwa kubofya "Kubali Yote", unakubali matumizi yetu ya vidakuzi.' : 'By clicking "Accept All", you agree to our cookie policy.'}
-        </p>
-
-        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-          <button
-            type="button"
-            id="ht-cookie-reject-btn"
-            class="rounded-lg border border-neutral-300 bg-white px-4 py-2 text-xs font-bold text-neutral-700 hover:bg-neutral-50 transition cursor-pointer text-center"
-          >
-            {isSwahili ? 'Vidakuzi vya Lazima Tu' : 'Essential Only'}
-          </button>
-
-          <button
-            type="button"
-            id="ht-cookie-accept-btn"
-            class="rounded-lg bg-dark-green px-5 py-2 text-xs font-bold text-white shadow-xs hover:bg-[#14470e] transition cursor-pointer text-center"
-          >
-            {isSwahili ? 'Kubali Vidakuzi Vyote' : 'Accept All Cookies'}
-          </button>
+      <div class="flex items-center justify-between py-1 border-t border-neutral-100">
+        <div>
+          <p class="font-bold text-neutral-900">{isSwahili ? 'Uchambuzi na Utendaji' : 'Analytics & Performance'}</p>
+          <p class="text-[11px] text-neutral-500">{isSwahili ? 'Hutusaidia kuboresha makala na video.' : 'Helps improve article and video experience.'}</p>
         </div>
+        <label class="relative inline-flex items-center cursor-pointer">
+          <input type="checkbox" id="ht-cookie-opt-analytics" checked class="sr-only peer" />
+          <div class="w-9 h-5 bg-neutral-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-neutral-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-dark-green"></div>
+        </label>
+      </div>
+
+      <div class="flex items-center justify-between py-1 border-t border-neutral-100">
+        <div>
+          <p class="font-bold text-neutral-900">{isSwahili ? 'Mapendeleo Binafsi' : 'Personalization'}</p>
+          <p class="text-[11px] text-neutral-500">{isSwahili ? 'Hukumbuka lugha na mada za afya unazopenda.' : 'Remembers language and health topic preferences.'}</p>
+        </div>
+        <label class="relative inline-flex items-center cursor-pointer">
+          <input type="checkbox" id="ht-cookie-opt-personalization" checked class="sr-only peer" />
+          <div class="w-9 h-5 bg-neutral-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-neutral-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-dark-green"></div>
+        </label>
+      </div>
+
+      <div class="pt-2 flex justify-end">
+        <button
+          type="button"
+          id="ht-cookie-save-pref-btn"
+          class="rounded-lg bg-dark-green px-4 py-1.5 text-xs font-bold text-white hover:bg-[#14470e] transition cursor-pointer"
+        >
+          {isSwahili ? 'Hifadhi Mapendeleo' : 'Save Preferences'}
+        </button>
       </div>
     </div>
   </div>
 </aside>
+
+<!-- Permanent Bottom-Left Corner Cookie Trigger Button ("cookie thing at the bottom left") -->
+<button
+  type="button"
+  id="ht-cookie-corner-trigger"
+  class="fixed bottom-5 left-5 z-40 flex items-center justify-center size-11 sm:size-12 rounded-full bg-dark-green text-white shadow-xl border-2 border-white hover:scale-110 transition-all cursor-pointer"
+  title={isSwahili ? 'Sera ya Vidakuzi na Faragha' : 'Cookie & Privacy Settings'}
+  aria-label={isSwahili ? 'Fungua sera ya vidakuzi' : 'Open cookie settings'}
+>
+  <svg class="size-5 sm:size-5.5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12 2a10 10 0 1 0 10 10 4 4 0 0 1-5-5 4 4 0 0 1-5-5" />
+    <path d="M8.5 8.5v.01" />
+    <path d="M16 15.5v.01" />
+    <path d="M12 12v.01" />
+    <path d="M11 17v.01" />
+    <path d="M7 14v.01" />
+  </svg>
+</button>
 
 <script is:inline>
   document.addEventListener('DOMContentLoaded', () => {
     const banner = document.getElementById('ht-cookie-consent-banner');
     const acceptBtn = document.getElementById('ht-cookie-accept-btn');
     const rejectBtn = document.getElementById('ht-cookie-reject-btn');
-    const closeIcon = document.getElementById('ht-cookie-close-icon');
+    const prefToggle = document.getElementById('ht-cookie-pref-toggle');
+    const prefPanel = document.getElementById('ht-cookie-pref-panel');
+    const savePrefBtn = document.getElementById('ht-cookie-save-pref-btn');
+    const cornerTrigger = document.getElementById('ht-cookie-corner-trigger');
 
     if (!banner) return;
 
     function showBanner() {
       banner.classList.remove('hidden');
       requestAnimationFrame(() => {
-        banner.classList.remove('translate-y-full', 'opacity-0');
+        banner.classList.remove('translate-y-8', 'opacity-0');
         banner.classList.add('translate-y-0', 'opacity-100');
       });
     }
 
     function hideBanner() {
       banner.classList.remove('translate-y-0', 'opacity-100');
-      banner.classList.add('translate-y-full', 'opacity-0');
+      banner.classList.add('translate-y-8', 'opacity-0');
       setTimeout(() => {
         banner.classList.add('hidden');
       }, 300);
 
-      // Save consent
-      try {
-        localStorage.setItem('ht_cookie_consent_status', 'dismissed');
-      } catch (e) {}
-
-      // Trigger the Enterprise Newsletter Popup immediately after cookies banner is handled
+      // Trigger the Newsletter Popup after cookies banner is handled
       window.dispatchEvent(new CustomEvent('ht:cookies-handled'));
     }
 
+    // Toggle Manage Preferences Panel
+    prefToggle?.addEventListener('click', () => {
+      if (prefPanel) {
+        prefPanel.classList.toggle('hidden');
+      }
+    });
+
     acceptBtn?.addEventListener('click', () => {
-      try { localStorage.setItem('ht_cookie_consent_status', 'accepted_all'); } catch (e) {}
+      try {
+        localStorage.setItem('ht_cookie_consent_status', 'accepted_all');
+      } catch (e) {}
       hideBanner();
     });
 
     rejectBtn?.addEventListener('click', () => {
-      try { localStorage.setItem('ht_cookie_consent_status', 'essential_only'); } catch (e) {}
+      try {
+        localStorage.setItem('ht_cookie_consent_status', 'essential_only');
+      } catch (e) {}
       hideBanner();
     });
 
-    closeIcon?.addEventListener('click', () => {
+    savePrefBtn?.addEventListener('click', () => {
+      const analytics = document.getElementById('ht-cookie-opt-analytics')?.checked ?? true;
+      const personalization = document.getElementById('ht-cookie-opt-personalization')?.checked ?? true;
+      try {
+        localStorage.setItem('ht_cookie_consent_status', JSON.stringify({ analytics, personalization }));
+      } catch (e) {}
       hideBanner();
+    });
+
+    // Corner Trigger Button re-opens the banner anytime
+    cornerTrigger?.addEventListener('click', () => {
+      if (banner.classList.contains('hidden')) {
+        showBanner();
+      } else {
+        hideBanner();
+      }
     });
 
     // Check if user has already handled cookies
@@ -201,6 +213,7 @@ const description = isSwahili
     } catch (e) {}
 
     if (!status) {
+      // Show cookies banner after 600ms on first visit
       setTimeout(showBanner, 600);
     } else {
       setTimeout(() => {
