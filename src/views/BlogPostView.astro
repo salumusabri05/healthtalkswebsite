@@ -76,14 +76,14 @@ const relatedPosts = post
     </nav>
 
     {/* Category & Verified Badge Header */}
-    <div class="flex flex-wrap items-center gap-2.5 mb-4">
-      <span class="rounded-full bg-primary-soft px-3.5 py-1 text-xs font-bold text-dark-green border border-border">
+    <div class="flex flex-wrap items-center gap-3 mb-4">
+      <span class="rounded-md bg-primary-soft px-2.5 py-1 text-xs font-bold uppercase tracking-wider text-dark-green border border-border">
         {categoryName}
       </span>
 
       {isMedicallyReviewed && (
-        <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-800 border border-emerald-200">
-          <svg class="size-3.5 text-emerald-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+        <span class="inline-flex items-center gap-1.5 rounded-md bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-800 border border-emerald-200">
+          <svg class="size-3.5 text-emerald-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
             <polyline points="20 6 9 17 4 12" />
           </svg>
           {locale === 'sw' ? 'Imethibitishwa na Daktari Bingwa' : 'Medically Reviewed'}

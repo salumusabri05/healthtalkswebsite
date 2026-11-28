@@ -24,15 +24,15 @@ const activeAnnouncement = announcements.find((a) => a.is_active);
       {/* Announcement Message Content */}
       <div class="flex-1 flex items-center justify-center gap-2 text-center truncate pr-2 sm:pr-4">
         {activeAnnouncement.type === 'alert' ? (
-          <span class="inline-flex shrink-0 items-center rounded-full bg-red-500/20 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-red-300 border border-red-500/30">
+          <span class="inline-flex shrink-0 items-center rounded bg-red-500/25 px-1.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-red-200 border border-red-500/30">
             Tahadhari
           </span>
         ) : activeAnnouncement.type === 'tip' ? (
-          <span class="inline-flex shrink-0 items-center rounded-full bg-primary/20 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-primary border border-primary/30">
+          <span class="inline-flex shrink-0 items-center rounded bg-primary/25 px-1.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-primary border border-primary/30">
             Dondoo
           </span>
         ) : (
-          <span class="inline-flex shrink-0 items-center rounded-full bg-primary/20 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-primary border border-primary/30">
+          <span class="inline-flex shrink-0 items-center rounded bg-primary/25 px-1.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-primary border border-primary/30">
             Taarifa
           </span>
         )}

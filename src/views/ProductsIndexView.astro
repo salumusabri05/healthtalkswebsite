@@ -62,10 +62,6 @@ const testimonials = copy.testimonials.quotes.map((quote, index) => ({
   <div class="mx-auto max-w-[85rem] px-4 py-10 sm:px-6 lg:px-8 lg:py-14 2xl:max-w-full space-y-12">
     {/* Page Header */}
     <div class="max-w-3xl">
-      <div class="inline-flex items-center gap-1.5 rounded-full border border-border bg-primary/20 px-3 py-1 text-xs font-bold text-dark-green mb-3">
-        <span class="size-2 rounded-full bg-accent"></span>
-        {isSwahili ? 'Makundi ya Afya & Mada Maalum' : 'Health Topics & Categories'}
-      </div>
       <h1 class="text-3xl font-extrabold tracking-tight text-dark-green sm:text-5xl">
         {isSwahili ? 'Mada za Afya (Health Topics)' : copy.heading}
       </h1>
@@ -84,7 +80,7 @@ const testimonials = copy.testimonials.quotes.map((quote, index) => ({
             <h2 class="text-xl font-extrabold text-dark-green tracking-tight">
               {isSwahili ? 'Makundi ya Afya (Health Categories)' : 'Explore Categories'}
             </h2>
-            <span class="rounded-full bg-primary/20 px-2.5 py-0.5 text-xs font-bold text-dark-green">
+            <span class="rounded-lg bg-primary/20 px-2.5 py-0.5 text-xs font-bold text-dark-green">
               {categories.length}
             </span>
           </div>
@@ -143,8 +139,7 @@ const testimonials = copy.testimonials.quotes.map((quote, index) => ({
                       </span>
                     </div>
 
-                    <span class="inline-flex items-center gap-1.5 rounded-full bg-neutral-100 px-3 py-1 text-xs font-bold text-dark-green border border-border/60 group-hover:bg-primary/30 group-hover:border-accent/40 transition">
-                      <span class="size-1.5 rounded-full bg-accent"></span>
+                    <span class="inline-flex items-center rounded-lg bg-neutral-100 px-2.5 py-1 text-xs font-bold text-dark-green border border-border/60 group-hover:bg-primary/30 group-hover:border-accent/40 transition">
                       {count} {isSwahili ? 'Makala' : 'Articles'}
                     </span>
                   </div>

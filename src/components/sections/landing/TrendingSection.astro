@@ -60,7 +60,7 @@ const { locale, badge, featured, stories } = Astro.props;
               />
             )
           )}
-          <span class="absolute top-3 left-3 rounded-full bg-white/90 backdrop-blur-md px-3 py-1 text-xs font-bold text-dark-green shadow-xs border border-border/60">
+          <span class="absolute top-3 left-3 rounded-md bg-white/90 backdrop-blur-md px-2.5 py-1 text-xs font-bold text-dark-green shadow-xs border border-border/60">
             {featured.tag}
           </span>
         </div>
@@ -76,8 +76,7 @@ const { locale, badge, featured, stories } = Astro.props;
             {featured.description}
           </p>
           <div class="mt-4 flex items-center gap-3 text-xs font-semibold text-text-muted">
-            <span class="flex items-center gap-1.5 text-text">
-              <span class="size-2 rounded-full bg-accent"></span>
+            <span class="text-text font-semibold">
               {featured.author}
             </span>
             <span>·</span>
