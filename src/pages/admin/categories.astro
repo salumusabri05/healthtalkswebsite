@@ -58,6 +58,38 @@ const supabaseKey = import.meta.env.PUBLIC_SUPABASE_ANON_KEY || import.meta.env.
           </div>
 
           <div>
+            <label class="block text-xs font-bold text-text uppercase">Picha ya Kundi (Category Image - Hiari)</label>
+            <div class="mt-1.5 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+              <input
+                type="text"
+                id="cat-image"
+                placeholder="https://... au chagua faili kupakia"
+                class="block flex-1 rounded-xl border border-border bg-bg px-3.5 py-2 text-sm text-text focus:outline-none focus:border-accent"
+              />
+              <label class="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-dark-green px-3.5 py-2 text-xs font-bold text-white shadow-2xs hover:bg-accent transition cursor-pointer">
+                <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect width="18" height="18" x="3" y="3" rx="2" ry="2"/>
+                  <circle cx="9" cy="9" r="2"/>
+                  <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>
+                </svg>
+                <span id="cat-upload-label">Pakia Faili</span>
+                <input type="file" id="cat-file-upload" class="hidden" accept="image/*" />
+              </label>
+            </div>
+
+            <div id="cat-preview-box" class="mt-2.5 hidden relative w-full h-24 rounded-xl border border-border bg-neutral-50 overflow-hidden">
+              <img id="cat-preview-img" src="" alt="Preview" class="size-full object-cover" />
+              <button
+                type="button"
+                id="remove-cat-img-btn"
+                class="absolute top-2 right-2 size-5 rounded-full bg-black/70 text-white flex items-center justify-center text-[10px] hover:bg-black transition cursor-pointer"
+              >
+                ✕
+              </button>
+            </div>
+          </div>
+
+          <div>
             <label for="cat-color" class="block text-xs font-bold text-text uppercase">Rangi ya Utambulisho</label>
             <div class="mt-1.5 flex items-center gap-3">
               <input
@@ -144,6 +176,66 @@ const supabaseKey = import.meta.env.PUBLIC_SUPABASE_ANON_KEY || import.meta.env.
     // Create Category
     const form = document.getElementById('create-category-form');
     const submitBtn = document.getElementById('cat-submit-btn');
+    const catImageInput = document.getElementById('cat-image');
+    const catFileUpload = document.getElementById('cat-file-upload');
+    const catUploadLabel = document.getElementById('cat-upload-label');
+    const catPreviewBox = document.getElementById('cat-preview-box');
+    const catPreviewImg = document.getElementById('cat-preview-img');
+    const removeCatImgBtn = document.getElementById('remove-cat-img-btn');
+
+    function updateCatPreview(url) {
+      if (url && url.trim()) {
+        catPreviewImg.src = url.trim();
+        catPreviewBox.classList.remove('hidden');
+      } else {
+        catPreviewBox.classList.add('hidden');
+        catPreviewImg.src = '';
+      }
+    }
+
+    catImageInput?.addEventListener('input', (e) => {
+      updateCatPreview(e.target.value);
+    });
+
+    removeCatImgBtn?.addEventListener('click', () => {
+      catImageInput.value = '';
+      updateCatPreview('');
+    });
+
+    catFileUpload?.addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+
+      catUploadLabel.textContent = 'Inapakia...';
+      const cleanName = `${Date.now()}_${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
+
+      try {
+        const res = await fetch(`${supabaseUrl}/storage/v1/object/category-images/${cleanName}`, {
+          method: 'POST',
+          headers: {
+            'apikey': supabaseKey,
+            'Authorization': `Bearer ${supabaseKey}`,
+            'Content-Type': file.type || 'application/octet-stream',
+          },
+          body: file,
+        });
+
+        if (res.ok) {
+          const publicUrl = `${supabaseUrl}/storage/v1/object/public/category-images/${cleanName}`;
+          catImageInput.value = publicUrl;
+          updateCatPreview(publicUrl);
+          catUploadLabel.textContent = 'Imepakiwa ✓';
+          setTimeout(() => { catUploadLabel.textContent = 'Pakia Faili'; }, 2000);
+        } else {
+          alert('Haikuweza kupakia picha kwenye category-images bucket.');
+          catUploadLabel.textContent = 'Jaribu Tena';
+        }
+      } catch (err) {
+        console.error(err);
+        alert('Hitilafu wakati wa kupakia faili.');
+        catUploadLabel.textContent = 'Jaribu Tena';
+      }
+    });
 
     form?.addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -155,6 +247,7 @@ const supabaseKey = import.meta.env.PUBLIC_SUPABASE_ANON_KEY || import.meta.env.
         slug: slugInput.value,
         description: document.getElementById('cat-desc').value,
         color: colorInput.value,
+        image_url: catImageInput.value.trim() || null,
       };
 
       try {

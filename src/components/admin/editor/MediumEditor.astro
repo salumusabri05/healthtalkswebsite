@@ -49,16 +49,27 @@ const { initialArticle = null, supabaseUrl, supabaseKey } = Astro.props;
 
     {/* Expanded Action Menu */}
     <div id="plus-menu" class="hidden ms-3 flex items-center gap-1.5 rounded-full border border-border bg-white p-1 shadow-md">
-      <button
-        type="button"
-        id="btn-add-image"
+      <label
         class="flex size-8 items-center justify-center rounded-full text-text-muted hover:bg-primary-soft hover:text-dark-green transition cursor-pointer"
-        title="Weka Picha (Image URL)"
+        title="Pakia Picha kutoka Kifaa (Upload to article-images)"
       >
         <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <rect width="18" height="18" x="3" y="3" rx="2" />
           <circle cx="9" cy="9" r="2" />
           <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />
+        </svg>
+        <input type="file" id="btn-upload-editor-image" class="hidden" accept="image/*" />
+      </label>
+
+      <button
+        type="button"
+        id="btn-add-image"
+        class="flex size-8 items-center justify-center rounded-full text-text-muted hover:bg-primary-soft hover:text-dark-green transition cursor-pointer"
+        title="Weka Picha kwa URL (Image URL)"
+      >
+        <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+          <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
         </svg>
       </button>
 
@@ -469,17 +480,77 @@ const { initialArticle = null, supabaseUrl, supabaseKey } = Astro.props;
     plusIcon?.classList.remove('rotate-45');
   });
 
-  // Paste & Drag-and-drop Image Support
-  function insertImageFile(file: File) {
-    if (!file.type.startsWith('image/')) return;
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      const result = e.target?.result as string;
-      if (result) {
-        editor.chain().focus().setImage({ src: result }).run();
+  // Upload image to article-images bucket and insert directly into editor
+  const editorUploadInput = document.getElementById('btn-upload-editor-image') as HTMLInputElement | null;
+  editorUploadInput?.addEventListener('change', async (e) => {
+    const target = e.target as HTMLInputElement;
+    const file = target.files?.[0];
+    if (!file) return;
+
+    setStatusSaving();
+    const cleanName = `${Date.now()}_${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
+
+    try {
+      const res = await fetch(`${supabaseUrl}/storage/v1/object/article-images/${cleanName}`, {
+        method: 'POST',
+        headers: {
+          'apikey': supabaseKey,
+          'Authorization': `Bearer ${supabaseKey}`,
+          'Content-Type': file.type || 'application/octet-stream',
+        },
+        body: file,
+      });
+
+      if (res.ok) {
+        const publicUrl = `${supabaseUrl}/storage/v1/object/public/article-images/${cleanName}`;
+        editor.chain().focus().setImage({ src: publicUrl }).run();
+        plusMenu?.classList.add('hidden');
+        plusIcon?.classList.remove('rotate-45');
+        scheduleAutosave();
+      } else {
+        alert('Haikuweza kupakia picha kwenye article-images bucket.');
       }
-    };
-    reader.readAsDataURL(file);
+    } catch (err) {
+      console.error(err);
+      alert('Hitilafu wakati wa kupakia picha.');
+    } finally {
+      target.value = '';
+    }
+  });
+
+  // Paste & Drag-and-drop Image Support (Direct upload to article-images)
+  async function uploadAndInsertImageFile(file: File) {
+    if (!file.type.startsWith('image/')) return;
+    setStatusSaving();
+    const cleanName = `${Date.now()}_${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
+
+    try {
+      const res = await fetch(`${supabaseUrl}/storage/v1/object/article-images/${cleanName}`, {
+        method: 'POST',
+        headers: {
+          'apikey': supabaseKey,
+          'Authorization': `Bearer ${supabaseKey}`,
+          'Content-Type': file.type || 'application/octet-stream',
+        },
+        body: file,
+      });
+
+      if (res.ok) {
+        const publicUrl = `${supabaseUrl}/storage/v1/object/public/article-images/${cleanName}`;
+        editor.chain().focus().setImage({ src: publicUrl }).run();
+        scheduleAutosave();
+      } else {
+        // Fallback to Data URL if offline
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const result = e.target?.result as string;
+          if (result) editor.chain().focus().setImage({ src: result }).run();
+        };
+        reader.readAsDataURL(file);
+      }
+    } catch (err) {
+      console.error(err);
+    }
   }
 
   editorEl?.addEventListener('paste', (e: ClipboardEvent) => {
@@ -488,7 +559,7 @@ const { initialArticle = null, supabaseUrl, supabaseKey } = Astro.props;
       for (let i = 0; i < files.length; i++) {
         if (files[i].type.startsWith('image/')) {
           e.preventDefault();
-          insertImageFile(files[i]);
+          uploadAndInsertImageFile(files[i]);
           return;
         }
       }
@@ -501,7 +572,7 @@ const { initialArticle = null, supabaseUrl, supabaseKey } = Astro.props;
       for (let i = 0; i < files.length; i++) {
         if (files[i].type.startsWith('image/')) {
           e.preventDefault();
-          insertImageFile(files[i]);
+          uploadAndInsertImageFile(files[i]);
           return;
         }
       }
@@ -685,6 +756,53 @@ const { initialArticle = null, supabaseUrl, supabaseKey } = Astro.props;
     } else if (previewImageEl && previewPlaceholder) {
       previewImageEl.classList.add('hidden');
       previewPlaceholder.classList.remove('hidden');
+    }
+  });
+
+  // Direct upload for Cover Image in Publish Modal
+  const publishImageFileInput = document.getElementById('publish-image-file') as HTMLInputElement | null;
+  const publishUploadLabel = document.getElementById('publish-upload-label');
+  publishImageFileInput?.addEventListener('change', async (e) => {
+    const target = e.target as HTMLInputElement;
+    const file = target.files?.[0];
+    if (!file) return;
+
+    if (publishUploadLabel) publishUploadLabel.textContent = 'Inapakia...';
+    const cleanName = `${Date.now()}_${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
+
+    try {
+      const res = await fetch(`${supabaseUrl}/storage/v1/object/article-images/${cleanName}`, {
+        method: 'POST',
+        headers: {
+          'apikey': supabaseKey,
+          'Authorization': `Bearer ${supabaseKey}`,
+          'Content-Type': file.type || 'application/octet-stream',
+        },
+        body: file,
+      });
+
+      if (res.ok) {
+        const publicUrl = `${supabaseUrl}/storage/v1/object/public/article-images/${cleanName}`;
+        if (publishImageUrlInput) publishImageUrlInput.value = publicUrl;
+        if (previewImageEl && previewPlaceholder) {
+          previewImageEl.src = publicUrl;
+          previewImageEl.classList.remove('hidden');
+          previewPlaceholder.classList.add('hidden');
+        }
+        if (publishUploadLabel) {
+          publishUploadLabel.textContent = 'Imepakiwa ✓';
+          setTimeout(() => { publishUploadLabel.textContent = 'Pakia Faili (Bucket)'; }, 2000);
+        }
+      } else {
+        alert('Haikuweza kupakia picha kwenye bucket.');
+        if (publishUploadLabel) publishUploadLabel.textContent = 'Jaribu Tena';
+      }
+    } catch (err) {
+      console.error(err);
+      alert('Hitilafu ya mtandao wakati wa kupakia.');
+      if (publishUploadLabel) publishUploadLabel.textContent = 'Jaribu Tena';
+    } finally {
+      target.value = '';
     }
   });
 
