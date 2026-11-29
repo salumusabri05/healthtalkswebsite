@@ -268,7 +268,7 @@ const resendApiKey = import.meta.env.RESEND_API_KEY || '';
 
     filterTabs.forEach(tab => {
       tab.addEventListener('click', () => {
-        const filter = (tab as HTMLElement).dataset.filter;
+        const filter = tab.dataset.filter;
 
         filterTabs.forEach(t => {
           t.className = 'filter-tab-btn rounded-xl bg-white px-3.5 py-1.5 text-xs font-bold text-text-muted border border-border hover:border-dark-green hover:text-dark-green transition cursor-pointer';
@@ -276,7 +276,7 @@ const resendApiKey = import.meta.env.RESEND_API_KEY || '';
         tab.className = 'filter-tab-btn rounded-xl bg-dark-green px-3.5 py-1.5 text-xs font-bold text-white shadow-2xs transition cursor-pointer';
 
         messageCards.forEach(card => {
-          const cat = (card as HTMLElement).dataset.category;
+          const cat = card.dataset.category;
           if (filter === 'all' || cat === filter) {
             card.classList.remove('hidden');
           } else {
