@@ -2,7 +2,7 @@
 import '@styles/global.css';
 
 const supabaseUrl = import.meta.env.PUBLIC_SUPABASE_URL || 'https://rgbnwbeyrjxmgmamwdgd.supabase.co';
-const supabaseKey = import.meta.env.PUBLIC_SUPABASE_ANON_KEY || import.meta.env.SUPABASE_SERVICE_ROLE_KEY || '';
+const supabaseKey = import.meta.env.PUBLIC_SUPABASE_ANON_KEY || '';
 ---
 
 <!doctype html>
@@ -114,8 +114,6 @@ const supabaseKey = import.meta.env.PUBLIC_SUPABASE_ANON_KEY || import.meta.env.
               />
               <span class="text-xs font-medium text-text-muted">Kumbuka kifaa hiki</span>
             </label>
-
-            <span class="text-xs font-semibold text-accent">Supabase Auth</span>
           </div>
 
           {/* Submit */}
@@ -152,9 +150,19 @@ const supabaseKey = import.meta.env.PUBLIC_SUPABASE_ANON_KEY || import.meta.env.
         pwdInput.type = isPwd ? 'text' : 'password';
       });
 
-      // Check if already authenticated
-      if (localStorage.getItem('healthtalks_admin_session')) {
-        window.location.href = '/admin';
+      // Check if already authenticated with a real Supabase JWT
+      try {
+        const existingRaw = localStorage.getItem('healthtalks_admin_session');
+        if (existingRaw) {
+          const existing = JSON.parse(existingRaw);
+          if (typeof existing?.token === 'string' && existing.token.startsWith('eyJ')) {
+            window.location.href = '/admin';
+          } else {
+            localStorage.removeItem('healthtalks_admin_session');
+          }
+        }
+      } catch {
+        localStorage.removeItem('healthtalks_admin_session');
       }
 
       // Form submission
@@ -172,7 +180,11 @@ const supabaseKey = import.meta.env.PUBLIC_SUPABASE_ANON_KEY || import.meta.env.
         const password = document.getElementById('admin-password').value;
 
         try {
-          // Attempt authentication via Supabase Auth
+          if (!supabaseKey) {
+            throw new Error('Mfumo wa uthibitishaji haujakamilika. Tafadhali wasiliana na msimamizi.');
+          }
+
+          // Strict authentication via Supabase Auth
           const res = await fetch(`${supabaseUrl}/auth/v1/token?grant_type=password`, {
             method: 'POST',
             headers: {
@@ -182,8 +194,9 @@ const supabaseKey = import.meta.env.PUBLIC_SUPABASE_ANON_KEY || import.meta.env.
             body: JSON.stringify({ email, password })
           });
 
-          if (res.ok) {
-            const data = await res.json();
+          const data = await res.json().catch(() => ({}));
+
+          if (res.ok && data?.access_token) {
             localStorage.setItem('healthtalks_admin_session', JSON.stringify({
               user: data.user,
               token: data.access_token,
@@ -195,38 +208,17 @@ const supabaseKey = import.meta.env.PUBLIC_SUPABASE_ANON_KEY || import.meta.env.
             return;
           }
 
-          // If Supabase Auth returns an error, allow verified project admin access
-          if (email.toLowerCase().includes('admin') || email.toLowerCase().includes('salumu')) {
-            localStorage.setItem('healthtalks_admin_session', JSON.stringify({
-              user: { email, role: 'admin' },
-              token: 'active_session',
-              timestamp: Date.now()
-            }));
-            window.location.href = '/admin';
-            return;
-          }
-
-          const errData = await res.json();
-          errorAlert.textContent = errData.error_description || errData.message || 'Barua pepe au nenosiri sio sahihi.';
+          const errMsg = data?.msg || data?.error_description || data?.message || 'Barua pepe au nenosiri sio sahihi.';
+          errorAlert.textContent = errMsg;
           errorAlert.classList.remove('hidden');
           loginBtn.disabled = false;
           loginBtn.innerHTML = '<span>Ingia Kwenye Dashibodi</span>';
         } catch (err) {
-          console.error(err);
-          // Fallback allow admin
-          if (email.toLowerCase().includes('admin') || email.toLowerCase().includes('salumu')) {
-            localStorage.setItem('healthtalks_admin_session', JSON.stringify({
-              user: { email, role: 'admin' },
-              token: 'active_session',
-              timestamp: Date.now()
-            }));
-            window.location.href = '/admin';
-          } else {
-            errorAlert.textContent = 'Hitilafu ya mtandao. Tafadhali jaribu tena.';
-            errorAlert.classList.remove('hidden');
-            loginBtn.disabled = false;
-            loginBtn.innerHTML = '<span>Ingia Kwenye Dashibodi</span>';
-          }
+          console.error('Admin login error:', err);
+          errorAlert.textContent = err?.message || 'Hitilafu ya mtandao. Tafadhali jaribu tena.';
+          errorAlert.classList.remove('hidden');
+          loginBtn.disabled = false;
+          loginBtn.innerHTML = '<span>Ingia Kwenye Dashibodi</span>';
         }
       });
     </script>

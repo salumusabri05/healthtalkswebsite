@@ -25,7 +25,15 @@ const supabaseKey = import.meta.env.PUBLIC_SUPABASE_ANON_KEY || import.meta.env.
       rel="stylesheet"
     />
     <script is:inline>
-      if (!localStorage.getItem('healthtalks_admin_session')) {
+      try {
+        const raw = localStorage.getItem('healthtalks_admin_session');
+        const s = raw ? JSON.parse(raw) : null;
+        if (!s || typeof s.token !== 'string' || !s.token.startsWith('eyJ')) {
+          localStorage.removeItem('healthtalks_admin_session');
+          window.location.href = '/admin/login';
+        }
+      } catch {
+        localStorage.removeItem('healthtalks_admin_session');
         window.location.href = '/admin/login';
       }
     </script>

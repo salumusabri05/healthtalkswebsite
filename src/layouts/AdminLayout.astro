@@ -34,8 +34,16 @@ const { title, activeNav = 'dashboard' } = Astro.props;
       rel="stylesheet"
     />
     <script is:inline>
-      // Auth guard
-      if (!localStorage.getItem('healthtalks_admin_session')) {
+      // Strict Auth guard (requires a real Supabase Auth JWT)
+      try {
+        const rawSession = localStorage.getItem('healthtalks_admin_session');
+        const parsed = rawSession ? JSON.parse(rawSession) : null;
+        if (!parsed || typeof parsed.token !== 'string' || !parsed.token.startsWith('eyJ')) {
+          localStorage.removeItem('healthtalks_admin_session');
+          window.location.href = '/admin/login';
+        }
+      } catch {
+        localStorage.removeItem('healthtalks_admin_session');
         window.location.href = '/admin/login';
       }
     </script>
