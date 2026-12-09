@@ -46,6 +46,53 @@ const { title, activeNav = 'dashboard' } = Astro.props;
         localStorage.removeItem('healthtalks_admin_session');
         window.location.href = '/admin/login';
       }
+
+      // Global helper defined in <head> so all <slot /> admin scripts can call it immediately
+      window.htGetAuthToken = async function(supabaseUrl, supabaseKey) {
+        try {
+          const raw = localStorage.getItem('healthtalks_admin_session');
+          if (!raw) return supabaseKey;
+          const session = JSON.parse(raw);
+          const token = session?.token;
+          const refreshToken = session?.refresh_token;
+          const expiresAt = session?.expires_at;
+          if (!token || !token.startsWith('eyJ')) return supabaseKey;
+
+          const nowSec = Math.floor(Date.now() / 1000);
+          let isExpired = false;
+          if (expiresAt && expiresAt - 60 <= nowSec) {
+            isExpired = true;
+          } else {
+            try {
+              const payload = JSON.parse(atob(token.split('.')[1]));
+              if (payload?.exp && payload.exp - 60 <= nowSec) isExpired = true;
+            } catch {}
+          }
+
+          if (isExpired && refreshToken && supabaseUrl && supabaseKey) {
+            const res = await fetch(`${supabaseUrl}/auth/v1/token?grant_type=refresh_token`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'apikey': supabaseKey },
+              body: JSON.stringify({ refresh_token: refreshToken }),
+            });
+            if (res.ok) {
+              const data = await res.json();
+              localStorage.setItem('healthtalks_admin_session', JSON.stringify({
+                ...session,
+                user: data.user || session.user,
+                token: data.access_token,
+                refresh_token: data.refresh_token || refreshToken,
+                expires_at: data.expires_at,
+                timestamp: Date.now(),
+              }));
+              return data.access_token;
+            }
+          }
+          return token;
+        } catch {
+          return supabaseKey;
+        }
+      };
     </script>
   </head>
   <body class="flex h-full flex-col font-sans text-text antialiased">
@@ -723,53 +770,6 @@ const { title, activeNav = 'dashboard' } = Astro.props;
           window.location.href = '/admin/login';
         }
       });
-
-      // Global helper for authenticated Supabase Storage & REST requests
-      window.htGetAuthToken = async function(supabaseUrl, supabaseKey) {
-        try {
-          const raw = localStorage.getItem('healthtalks_admin_session');
-          if (!raw) return supabaseKey;
-          const session = JSON.parse(raw);
-          const token = session?.token;
-          const refreshToken = session?.refresh_token;
-          const expiresAt = session?.expires_at;
-          if (!token || !token.startsWith('eyJ')) return supabaseKey;
-
-          const nowSec = Math.floor(Date.now() / 1000);
-          let isExpired = false;
-          if (expiresAt && expiresAt - 60 <= nowSec) {
-            isExpired = true;
-          } else {
-            try {
-              const payload = JSON.parse(atob(token.split('.')[1]));
-              if (payload?.exp && payload.exp - 60 <= nowSec) isExpired = true;
-            } catch {}
-          }
-
-          if (isExpired && refreshToken && supabaseUrl && supabaseKey) {
-            const res = await fetch(`${supabaseUrl}/auth/v1/token?grant_type=refresh_token`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json', 'apikey': supabaseKey },
-              body: JSON.stringify({ refresh_token: refreshToken }),
-            });
-            if (res.ok) {
-              const data = await res.json();
-              localStorage.setItem('healthtalks_admin_session', JSON.stringify({
-                ...session,
-                user: data.user || session.user,
-                token: data.access_token,
-                refresh_token: data.refresh_token || refreshToken,
-                expires_at: data.expires_at,
-                timestamp: Date.now(),
-              }));
-              return data.access_token;
-            }
-          }
-          return token;
-        } catch {
-          return supabaseKey;
-        }
-      };
 
       // Mobile drawer toggle logic
       const mobileMenuBtn = document.getElementById('admin-mobile-menu-btn');
