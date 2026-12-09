@@ -66,12 +66,12 @@ const activeSubscribers = subscribers.filter(s => s.is_active);
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
       <div class="rounded-2xl border border-border bg-white p-5 shadow-2xs">
         <span class="text-xs font-bold uppercase tracking-wider text-text-muted">Jumla ya Wasomaji</span>
-        <div class="mt-2 text-2xl font-extrabold text-dark-green">{subscribers.length}</div>
+        <div id="stat-total-subs" class="mt-2 text-2xl font-extrabold text-dark-green">{subscribers.length}</div>
         <p class="mt-1 text-xs text-text-muted">Kutoka tovuti & mfumo</p>
       </div>
       <div class="rounded-2xl border border-border bg-white p-5 shadow-2xs">
         <span class="text-xs font-bold uppercase tracking-wider text-text-muted">Wasomaji Hai (Active)</span>
-        <div class="mt-2 text-2xl font-extrabold text-emerald-600">{activeSubscribers.length}</div>
+        <div id="stat-active-subs" class="mt-2 text-2xl font-extrabold text-emerald-600">{activeSubscribers.length}</div>
         <p class="mt-1 text-xs text-text-muted">Watakaopokea jarida lililotumwa</p>
       </div>
       <div class="rounded-2xl border border-border bg-white p-5 shadow-2xs">
@@ -98,7 +98,7 @@ const activeSubscribers = subscribers.filter(s => s.is_active);
               <th class="px-6 py-4 text-end">Vitendo</th>
             </tr>
           </thead>
-          <tbody class="divide-y border-border">
+          <tbody id="subscribers-tbody" class="divide-y border-border">
             {subscribers.length === 0 ? (
               <tr>
                 <td colspan="6" class="px-6 py-12 text-center text-text-muted">
@@ -293,6 +293,92 @@ const activeSubscribers = subscribers.filter(s => s.is_active);
   </div>
 
   <script define:vars={{ supabaseUrl, supabaseKey, subscribers }}>
+    let liveSubscribers = Array.isArray(subscribers) ? [...subscribers] : [];
+    const tbodyEl = document.getElementById('subscribers-tbody');
+    const totalEl = document.getElementById('stat-total-subs');
+    const activeEl = document.getElementById('stat-active-subs');
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function renderSubscribersTable() {
+      const activeList = liveSubscribers.filter(s => s.is_active !== false);
+      if (totalEl) totalEl.textContent = String(liveSubscribers.length);
+      if (activeEl) activeEl.textContent = String(activeList.length);
+      const sendBtnEl = document.getElementById('send-broadcast-btn');
+      if (sendBtnEl && !sendBtnEl.disabled) {
+        sendBtnEl.textContent = `Tuma kwa Wasomaji Wote (${activeList.length})`;
+      }
+
+      if (!tbodyEl) return;
+      if (liveSubscribers.length === 0) {
+        tbodyEl.innerHTML = `
+          <tr>
+            <td colspan="6" class="px-6 py-12 text-center text-text-muted">
+              Hakuna wasomaji waliojiandikisha bado.
+            </td>
+          </tr>`;
+        return;
+      }
+
+      tbodyEl.innerHTML = liveSubscribers.map(sub => {
+        const isActive = sub.is_active !== false;
+        const dateStr = sub.subscribed_at ? new Date(sub.subscribed_at).toLocaleDateString('sw-TZ') : '—';
+        return `
+          <tr class="hover:bg-primary-soft/20 transition" data-id="${escapeHtml(sub.id)}">
+            <td class="px-6 py-4 font-bold text-dark-green">${escapeHtml(sub.email)}</td>
+            <td class="px-6 py-4 text-xs text-text-muted">${escapeHtml(sub.name || '—')}</td>
+            <td class="px-6 py-4 text-xs font-semibold">
+              <span class="rounded-md bg-bg border border-border px-2 py-0.5 text-text-muted">${escapeHtml(sub.source || 'Website')}</span>
+            </td>
+            <td class="px-6 py-4">
+              <span class="inline-flex items-center gap-1.5 rounded-md px-2.5 py-0.5 text-xs font-bold ${isActive ? 'bg-emerald-100 text-emerald-800' : 'bg-neutral-100 text-neutral-600'}">
+                ${isActive ? 'Inafanya Kazi' : 'Amejitoa'}
+              </span>
+            </td>
+            <td class="px-6 py-4 text-xs text-text-muted">${dateStr}</td>
+            <td class="px-6 py-4 text-end">
+              <button
+                type="button"
+                class="delete-sub-btn rounded-lg border border-red-200 bg-white px-2.5 py-1.5 text-xs font-bold text-red-600 hover:bg-red-50 transition cursor-pointer"
+                data-id="${escapeHtml(sub.id)}"
+                data-email="${escapeHtml(sub.email)}"
+              >
+                Futa
+              </button>
+            </td>
+          </tr>`;
+      }).join('');
+
+      bindDeleteButtons();
+    }
+
+    async function loadSubscribersLive() {
+      try {
+        const authToken = window.htGetAuthToken ? await window.htGetAuthToken(supabaseUrl, supabaseKey) : supabaseKey;
+        const res = await fetch(`${supabaseUrl}/rest/v1/newsletter_subscribers?select=*&order=subscribed_at.desc`, {
+          headers: {
+            'apikey': supabaseKey,
+            'Authorization': `Bearer ${authToken}`,
+          },
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data)) {
+            liveSubscribers = data;
+            renderSubscribersTable();
+          }
+        }
+      } catch (err) {
+        console.error('Failed to fetch live subscribers:', err);
+      }
+    }
+
     // Modal toggles
     const modal = document.getElementById('add-modal');
     document.getElementById('open-modal-btn')?.addEventListener('click', () => modal?.classList.remove('hidden'));
@@ -373,7 +459,7 @@ const activeSubscribers = subscribers.filter(s => s.is_active);
     // Export CSV
     document.getElementById('export-csv-btn')?.addEventListener('click', () => {
       let csvContent = "data:text/csv;charset=utf-8,Email,Name,Source,Status,SubscribedAt\n";
-      subscribers.forEach(s => {
+      liveSubscribers.forEach(s => {
         csvContent += `"${s.email}","${s.name || ''}","${s.source || 'Website'}","${s.is_active ? 'Active' : 'Unsubscribed'}","${s.subscribed_at || ''}"\n`;
       });
       const encodedUri = encodeURI(csvContent);
@@ -394,12 +480,13 @@ const activeSubscribers = subscribers.filter(s => s.is_active);
       if (!email) return;
 
       try {
+        const authToken = window.htGetAuthToken ? await window.htGetAuthToken(supabaseUrl, supabaseKey) : supabaseKey;
         const res = await fetch(`${supabaseUrl}/rest/v1/newsletter_subscribers`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
             'apikey': supabaseKey,
-            'Authorization': `Bearer ${supabaseKey}`,
+            'Authorization': `Bearer ${authToken}`,
           },
           body: JSON.stringify({
             email,
@@ -411,10 +498,13 @@ const activeSubscribers = subscribers.filter(s => s.is_active);
         });
 
         if (res.ok) {
+          modal?.classList.add('hidden');
+          document.getElementById('add-sub-form')?.reset();
+          await loadSubscribersLive();
           alert('Msomaji ameongezwa!');
-          window.location.reload();
         } else {
-          alert('Haikuweza kuongeza. Huenda barua pepe hii tayari ipo.');
+          const err = await res.json().catch(() => ({}));
+          alert(`Haikuweza kuongeza: ${err.message || 'Huenda barua pepe hii tayari ipo.'}`);
         }
       } catch (err) {
         console.error(err);
@@ -423,31 +513,39 @@ const activeSubscribers = subscribers.filter(s => s.is_active);
     });
 
     // Delete Subscriber
-    document.querySelectorAll('.delete-sub-btn').forEach(btn => {
-      btn.addEventListener('click', async () => {
-        const id = btn.getAttribute('data-id');
-        const email = btn.getAttribute('data-email');
-        if (!confirm(`Je, una uhakika unataka kumfuta msomaji "${email}"?`)) return;
+    function bindDeleteButtons() {
+      document.querySelectorAll('.delete-sub-btn').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const id = btn.getAttribute('data-id');
+          const email = btn.getAttribute('data-email');
+          if (!confirm(`Je, una uhakika unataka kumfuta msomaji "${email}"?`)) return;
 
-        try {
-          const res = await fetch(`${supabaseUrl}/rest/v1/newsletter_subscribers?id=eq.${id}`, {
-            method: 'DELETE',
-            headers: {
-              'apikey': supabaseKey,
-              'Authorization': `Bearer ${supabaseKey}`,
-            },
-          });
-          if (res.ok) {
-            document.querySelector(`tr[data-id="${id}"]`)?.remove();
-          } else {
-            alert('Haikuweza kufuta.');
+          try {
+            const authToken = window.htGetAuthToken ? await window.htGetAuthToken(supabaseUrl, supabaseKey) : supabaseKey;
+            const res = await fetch(`${supabaseUrl}/rest/v1/newsletter_subscribers?id=eq.${id}`, {
+              method: 'DELETE',
+              headers: {
+                'apikey': supabaseKey,
+                'Authorization': `Bearer ${authToken}`,
+              },
+            });
+            if (res.ok) {
+              liveSubscribers = liveSubscribers.filter(s => String(s.id) !== String(id));
+              renderSubscribersTable();
+            } else {
+              const err = await res.json().catch(() => ({}));
+              alert(`Haikuweza kufuta: ${err.message || res.statusText}`);
+            }
+          } catch (err) {
+            console.error(err);
+            alert('Hitilafu ya mtandao.');
           }
-        } catch (err) {
-          console.error(err);
-          alert('Hitilafu ya mtandao.');
-        }
+        });
       });
-    });
+    }
+
+    bindDeleteButtons();
+    loadSubscribersLive();
 
     // Send Broadcast Newsletter via Resend
     const broadcastForm = document.getElementById('broadcast-form');
@@ -460,7 +558,7 @@ const activeSubscribers = subscribers.filter(s => s.is_active);
       const body = document.getElementById('broadcast-body')?.value.trim();
       const imageUrl = document.getElementById('broadcast-image-url')?.value.trim();
 
-      const activeList = subscribers.filter(s => s.is_active && s.email);
+      const activeList = liveSubscribers.filter(s => s.is_active !== false && s.email);
       if (activeList.length === 0) {
         alert('Hakuna wasomaji walio hai kwa sasa.');
         return;

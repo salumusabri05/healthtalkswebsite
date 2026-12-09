@@ -117,16 +117,14 @@ const supabaseKey = import.meta.env.PUBLIC_SUPABASE_ANON_KEY || '';
             {/* Quick-pick suggestion dropdown */}
             <div id="to-suggestions" class="hidden mt-1 max-h-40 overflow-y-auto rounded-xl border border-border bg-white shadow-lg divide-y divide-border/50 text-xs"></div>
           </div>
-          {activeSubscribers.length > 0 && (
-            <button
-              type="button"
-              id="btn-pick-subscriber"
-              class="shrink-0 mt-0.5 rounded-lg border border-border bg-bg px-2.5 py-1 text-[11px] font-bold text-dark-green hover:bg-primary-soft transition cursor-pointer"
-              title="Chagua kutoka orodha ya wasajili"
-            >
-              + Wasajili ({activeSubscribers.length})
-            </button>
-          )}
+          <button
+            type="button"
+            id="btn-pick-subscriber"
+            class={`shrink-0 mt-0.5 rounded-lg border border-border bg-bg px-2.5 py-1 text-[11px] font-bold text-dark-green hover:bg-primary-soft transition cursor-pointer ${activeSubscribers.length === 0 ? 'hidden' : ''}`}
+            title="Chagua kutoka orodha ya wasajili"
+          >
+            + Wasajili (<span id="pick-sub-count">{activeSubscribers.length}</span>)
+          </button>
         </div>
 
         {/* Cc Row (Hidden by default) */}
@@ -383,12 +381,39 @@ const supabaseKey = import.meta.env.PUBLIC_SUPABASE_ANON_KEY || '';
   import StarterKit from '@tiptap/starter-kit';
   import Placeholder from '@tiptap/extension-placeholder';
   import Image from '@tiptap/extension-image';
-  import { uploadToSupabaseBucket } from '@/utils/storageUpload';
+  import { uploadToSupabaseBucket, getSupabaseAuthToken } from '@/utils/storageUpload';
 
   const root = document.getElementById('compose-root');
   const supabaseUrl = root?.dataset.supabaseUrl || '';
   const supabaseKey = root?.dataset.supabaseKey || '';
-  const subscribers: { email: string; name: string }[] = JSON.parse(root?.dataset.subscribers || '[]');
+  let subscribers: { email: string; name: string }[] = JSON.parse(root?.dataset.subscribers || '[]');
+
+  // Fetch latest subscribers live from Supabase using authenticated admin token
+  (async () => {
+    try {
+      const authToken = await getSupabaseAuthToken(supabaseUrl, supabaseKey);
+      const res = await fetch(`${supabaseUrl}/rest/v1/newsletter_subscribers?select=email,name,is_active&order=subscribed_at.desc`, {
+        headers: {
+          'apikey': supabaseKey,
+          'Authorization': `Bearer ${authToken}`,
+        },
+      });
+      if (res.ok) {
+        const rows = await res.json();
+        if (Array.isArray(rows)) {
+          subscribers = rows
+            .filter((r: any) => r.is_active !== false && r.email)
+            .map((r: any) => ({ email: r.email, name: r.name || '' }));
+          const pickBtn = document.getElementById('btn-pick-subscriber');
+          const countSpan = document.getElementById('pick-sub-count');
+          if (countSpan) countSpan.textContent = String(subscribers.length);
+          if (pickBtn && subscribers.length > 0) pickBtn.classList.remove('hidden');
+        }
+      }
+    } catch {
+      // ignore
+    }
+  })();
 
   const DRAFT_KEY = 'healthtalks_compose_draft_v1';
   const SENT_LOG_KEY = 'healthtalks_compose_sent_log_v1';
