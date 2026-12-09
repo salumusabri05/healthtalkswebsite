@@ -131,31 +131,48 @@ export interface TagItem {
   created_at?: string;
 }
 
+function mapArticleRow(row: any): Article {
+  const tagNames: string[] = Array.isArray(row?.article_tags)
+    ? row.article_tags
+        .map((at: any) => at?.tags?.name)
+        .filter((name: any): name is string => typeof name === 'string' && name.length > 0)
+    : Array.isArray(row?.tags)
+      ? row.tags
+      : [];
+
+  return {
+    ...row,
+    tags: tagNames,
+  } as Article;
+}
+
+const ARTICLE_SELECT = '*, categories(name, slug, color), article_tags(tags(name))';
+
 // Data fetching helpers
 export async function getArticles() {
   const { data, error } = await supabase
     .from('articles')
-    .select('*, categories(name, slug, color)')
+    .select(ARTICLE_SELECT)
     .order('created_at', { ascending: false });
   if (error) console.error('Error fetching articles:', error);
-  return (data as Article[]) || [];
+  return (data || []).map(mapArticleRow);
 }
 
 export async function getPublishedArticles() {
   const { data, error } = await supabase
     .from('articles')
-    .select('*, categories(name, slug, color)')
+    .select(ARTICLE_SELECT)
     .eq('status', 'published')
     .order('created_at', { ascending: false });
   if (error) console.error('Error fetching published articles:', error);
-  return (data as Article[]) || [];
+  return (data || []).map(mapArticleRow);
 }
 
 export async function getArticleBySlugOrId(identifier: string) {
   // First try slug
   let { data, error } = await supabase
     .from('articles')
-    .select('*, categories(name, slug, color)')
+    .select(ARTICLE_SELECT)
     .eq('slug', identifier)
     .single();
 
@@ -163,23 +180,23 @@ export async function getArticleBySlugOrId(identifier: string) {
     // Try id
     const res = await supabase
       .from('articles')
-      .select('*, categories(name, slug, color)')
+      .select(ARTICLE_SELECT)
       .eq('id', identifier)
       .single();
     data = res.data;
   }
   if (error && !data) console.error('Error fetching article by slug or id:', error);
-  return data as Article | null;
+  return data ? mapArticleRow(data) : null;
 }
 
 export async function getArticleById(id: string) {
   const { data, error } = await supabase
     .from('articles')
-    .select('*, categories(name, slug, color)')
+    .select(ARTICLE_SELECT)
     .eq('id', id)
     .single();
   if (error) console.error('Error fetching article:', error);
-  return data as Article | null;
+  return data ? mapArticleRow(data) : null;
 }
 
 export async function getCategories() {

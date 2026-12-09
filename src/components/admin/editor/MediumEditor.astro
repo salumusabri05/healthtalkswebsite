@@ -423,7 +423,7 @@ const { initialArticle = null, supabaseUrl, supabaseKey } = Astro.props;
   import Link from '@tiptap/extension-link';
   import Image from '@tiptap/extension-image';
   import { markdownToHtml } from '@/utils/markdownParser';
-  import { uploadToSupabaseBucket } from '@/utils/storageUpload';
+  import { uploadToSupabaseBucket, getSupabaseAuthToken } from '@/utils/storageUpload';
 
   // Read config from DOM root
   const rootEl = document.getElementById('editor-root');
@@ -749,6 +749,7 @@ const { initialArticle = null, supabaseUrl, supabaseKey } = Astro.props;
       };
 
       try {
+        const authToken = await getSupabaseAuthToken(supabaseUrl, supabaseKey);
         if (currentArticleId) {
           // Update existing draft
           await fetch(`${supabaseUrl}/rest/v1/articles?id=eq.${currentArticleId}`, {
@@ -756,7 +757,7 @@ const { initialArticle = null, supabaseUrl, supabaseKey } = Astro.props;
             headers: {
               'Content-Type': 'application/json',
               'apikey': supabaseKey,
-              'Authorization': `Bearer ${supabaseKey}`,
+              'Authorization': `Bearer ${authToken}`,
             },
             body: JSON.stringify(payload),
           });
@@ -767,7 +768,7 @@ const { initialArticle = null, supabaseUrl, supabaseKey } = Astro.props;
             headers: {
               'Content-Type': 'application/json',
               'apikey': supabaseKey,
-              'Authorization': `Bearer ${supabaseKey}`,
+              'Authorization': `Bearer ${authToken}`,
               'Prefer': 'return=representation',
             },
             body: JSON.stringify({
@@ -844,12 +845,17 @@ const { initialArticle = null, supabaseUrl, supabaseKey } = Astro.props;
       publishCategorySelect.value = initialArticle.category_id;
     }
 
-    if (initialArticle?.tags && publishFeatureSelect) {
-      const matchFeat = Array.isArray(initialArticle.tags)
-        ? initialArticle.tags.find((t: string) => Array.from(publishFeatureSelect.options).some(o => o.value === t))
-        : null;
-      if (matchFeat) {
-        publishFeatureSelect.value = matchFeat;
+    if (initialArticle?.tags && Array.isArray(initialArticle.tags)) {
+      if (publishFeatureSelect) {
+        const matchFeat = initialArticle.tags.find((t: string) =>
+          Array.from(publishFeatureSelect.options).some(o => o.value === t)
+        );
+        if (matchFeat) {
+          publishFeatureSelect.value = matchFeat;
+        }
+      }
+      if (publishTagsInput && !publishTagsInput.value) {
+        publishTagsInput.value = initialArticle.tags.join(', ');
       }
     }
 
@@ -965,11 +971,8 @@ const { initialArticle = null, supabaseUrl, supabaseKey } = Astro.props;
       updated_at: new Date().toISOString(),
     };
 
-    if (tags.length > 0) {
-      payload.tags = tags;
-    }
-
     try {
+      const authToken = await getSupabaseAuthToken(supabaseUrl, supabaseKey);
       const endpoint = currentArticleId
         ? `${supabaseUrl}/rest/v1/articles?id=eq.${currentArticleId}`
         : `${supabaseUrl}/rest/v1/articles`;
@@ -981,13 +984,85 @@ const { initialArticle = null, supabaseUrl, supabaseKey } = Astro.props;
         headers: {
           'Content-Type': 'application/json',
           'apikey': supabaseKey,
-          'Authorization': `Bearer ${supabaseKey}`,
+          'Authorization': `Bearer ${authToken}`,
           'Prefer': 'return=representation',
         },
         body: JSON.stringify(payload),
       });
 
       if (res.ok) {
+        const savedRows = await res.json().catch(() => []);
+        const savedArticleId = savedRows?.[0]?.id || currentArticleId;
+
+        // Sync tags via relational tags & article_tags tables (articles table has no tags column)
+        if (savedArticleId && tags.length > 0) {
+          try {
+            const tagIds: string[] = [];
+            for (const tagName of tags) {
+              const tagSlug = tagName
+                .toLowerCase()
+                .trim()
+                .replace(/[^\w\s-]/g, '')
+                .replace(/[\s_-]+/g, '-')
+                .replace(/^-+|-+$/g, '');
+              if (!tagSlug) continue;
+
+              // Look up existing tag by slug
+              const existingRes = await fetch(
+                `${supabaseUrl}/rest/v1/tags?slug=eq.${encodeURIComponent(tagSlug)}&select=id`,
+                {
+                  headers: {
+                    'apikey': supabaseKey,
+                    'Authorization': `Bearer ${authToken}`,
+                  },
+                }
+              );
+              const existing = existingRes.ok ? await existingRes.json() : [];
+              if (existing && existing[0]?.id) {
+                tagIds.push(existing[0].id);
+              } else {
+                const createRes = await fetch(`${supabaseUrl}/rest/v1/tags`, {
+                  method: 'POST',
+                  headers: {
+                    'Content-Type': 'application/json',
+                    'apikey': supabaseKey,
+                    'Authorization': `Bearer ${authToken}`,
+                    'Prefer': 'return=representation',
+                  },
+                  body: JSON.stringify({ name: tagName, slug: tagSlug }),
+                });
+                if (createRes.ok) {
+                  const created = await createRes.json();
+                  if (created?.[0]?.id) tagIds.push(created[0].id);
+                }
+              }
+            }
+
+            if (tagIds.length > 0) {
+              // Replace existing article_tags links for this article
+              await fetch(`${supabaseUrl}/rest/v1/article_tags?article_id=eq.${savedArticleId}`, {
+                method: 'DELETE',
+                headers: {
+                  'apikey': supabaseKey,
+                  'Authorization': `Bearer ${authToken}`,
+                },
+              });
+
+              await fetch(`${supabaseUrl}/rest/v1/article_tags`, {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json',
+                  'apikey': supabaseKey,
+                  'Authorization': `Bearer ${authToken}`,
+                },
+                body: JSON.stringify(tagIds.map((tag_id) => ({ article_id: savedArticleId, tag_id }))),
+              });
+            }
+          } catch (tagErr) {
+            console.warn('Tag sync warning (article saved successfully):', tagErr);
+          }
+        }
+
         alert(status === 'published' ? 'Makala imechapishwa vizuri kwenye HealthTalks!' : 'Rasimu imehifadhiwa!');
         window.location.href = '/admin/articles';
       } else {
