@@ -1,10 +1,12 @@
 ---
 import AdminLayout from '@/layouts/AdminLayout.astro';
-import { getNewsletterSubscribers, getPublishedArticles } from '@/utils/supabase';
+import { getNewsletterSubscribers, getPublishedArticles, getFeaturedVideos, getCarouselImages } from '@/utils/supabase';
 
 const subscribers = await getNewsletterSubscribers();
 const activeSubscribers = subscribers.filter(s => s.is_active !== false);
 const publishedArticles = await getPublishedArticles();
+const featuredVideos = await getFeaturedVideos();
+const carouselImages = await getCarouselImages();
 
 const supabaseUrl = import.meta.env.PUBLIC_SUPABASE_URL || 'https://rgbnwbeyrjxmgmamwdgd.supabase.co';
 const supabaseKey = import.meta.env.PUBLIC_SUPABASE_ANON_KEY || '';
@@ -16,13 +18,24 @@ const supabaseKey = import.meta.env.PUBLIC_SUPABASE_ANON_KEY || '';
     data-supabase-url={supabaseUrl}
     data-supabase-key={supabaseKey}
     data-subscribers={JSON.stringify(activeSubscribers.map(s => ({ email: s.email, name: s.name || '' })))}
-    data-articles={JSON.stringify(publishedArticles.slice(0, 20).map(a => ({
+    data-articles={JSON.stringify(publishedArticles.slice(0, 30).map(a => ({
       id: a.id,
       title: a.title,
       slug: a.slug || a.id,
       excerpt: a.excerpt || '',
       image: a.featured_image || '',
       category: a.categories?.name || 'Afya',
+    })))}
+    data-videos={JSON.stringify(featuredVideos.slice(0, 30).map(v => ({
+      id: v.id,
+      title: v.title,
+      description: v.description || '',
+      video_url: v.video_url || '',
+      thumbnail_url: v.thumbnail_url || '',
+    })))}
+    data-carousel={JSON.stringify(carouselImages.map(c => ({
+      title: c.title,
+      url: c.image_url,
     })))}
     class="space-y-6"
   >
@@ -280,12 +293,35 @@ const supabaseKey = import.meta.env.PUBLIC_SUPABASE_ANON_KEY || '';
         <span class="mx-1 h-5 w-px bg-border"></span>
 
         {/* Insert Published Article Card into Email */}
-        <select id="toolbar-insert-article" title="Ingiza Kadi ya Makala" class="max-w-[190px] rounded-lg border border-border bg-white px-2 py-1 text-xs font-bold text-dark-green focus:border-accent focus:outline-none cursor-pointer">
-          <option value="">+ Ingiza Makala...</option>
-          {publishedArticles.slice(0, 20).map(art => (
+        <select id="toolbar-insert-article" title="Ingiza Kadi ya Makala" class="max-w-[165px] rounded-lg border border-border bg-white px-2 py-1 text-xs font-bold text-dark-green focus:border-accent focus:outline-none cursor-pointer">
+          <option value="">+ Makala...</option>
+          {publishedArticles.slice(0, 30).map(art => (
             <option value={art.id}>{art.title}</option>
           ))}
         </select>
+
+        {/* Insert Existing Video Card into Email */}
+        <select id="toolbar-insert-video" title="Ingiza Video Iliyopo" class="max-w-[165px] rounded-lg border border-border bg-white px-2 py-1 text-xs font-bold text-dark-green focus:border-accent focus:outline-none cursor-pointer">
+          <option value="">+ Video...</option>
+          {featuredVideos.slice(0, 30).map(vid => (
+            <option value={vid.id}>{vid.title}</option>
+          ))}
+        </select>
+
+        {/* Open Existing Images Gallery Modal */}
+        <button
+          type="button"
+          id="btn-open-media-library"
+          title="Chagua picha zilizopo tayari kwenye Supabase"
+          class="inline-flex items-center gap-1 rounded-lg border border-border bg-white px-2.5 py-1 text-xs font-bold text-dark-green hover:bg-primary-soft transition cursor-pointer"
+        >
+          <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect width="18" height="18" x="3" y="3" rx="2" ry="2"/>
+            <circle cx="9" cy="9" r="2"/>
+            <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>
+          </svg>
+          <span>Picha Zilizopo</span>
+        </button>
       </div>
 
       {/* Rich Text Email Body (TipTap) */}
@@ -387,6 +423,33 @@ const supabaseKey = import.meta.env.PUBLIC_SUPABASE_ANON_KEY || '';
       </div>
     </div>
   </div>
+
+  {/* Existing Images Media Library Modal */}
+  <div id="media-library-modal" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="relative w-full max-w-3xl rounded-2xl bg-white shadow-2xl border border-border max-h-[88vh] flex flex-col overflow-hidden">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4 bg-bg">
+        <div>
+          <h3 class="text-base font-extrabold text-dark-green">Chagua Picha Iliyopo (Existing Media Library)</h3>
+          <p class="text-xs text-text-muted mt-0.5">Bofya picha yoyote kuipachika moja kwa moja ndani ya barua pepe yako.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <select id="media-bucket-select" class="rounded-lg border border-border bg-white px-2.5 py-1.5 text-xs font-bold text-dark-green focus:border-accent focus:outline-none cursor-pointer">
+            <option value="article-images">article-images</option>
+            <option value="carousel-images">carousel-images</option>
+            <option value="announcements">announcements</option>
+            <option value="feature-images">feature-images</option>
+            <option value="category-images">category-images</option>
+          </select>
+          <button type="button" id="close-media-library-btn" class="size-8 rounded-lg border border-border bg-white text-text-muted hover:text-text flex items-center justify-center cursor-pointer">✕</button>
+        </div>
+      </div>
+      <div class="flex-1 overflow-y-auto p-5">
+        <div id="media-library-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+          <p class="col-span-full text-center text-xs text-text-muted py-10">Inapakia picha...</p>
+        </div>
+      </div>
+    </div>
+  </div>
 </AdminLayout>
 
 <style is:global>
@@ -429,7 +492,8 @@ const supabaseKey = import.meta.env.PUBLIC_SUPABASE_ANON_KEY || '';
   const supabaseUrl = root?.dataset.supabaseUrl || '';
   const supabaseKey = root?.dataset.supabaseKey || '';
   let subscribers: { email: string; name: string }[] = JSON.parse(root?.dataset.subscribers || '[]');
-  const articlesData: { id: string; title: string; slug: string; excerpt: string; image: string; category: string }[] = JSON.parse(root?.dataset.articles || '[]');
+  let articlesData: { id: string; title: string; slug: string; excerpt: string; image: string; category: string }[] = JSON.parse(root?.dataset.articles || '[]');
+  let videosData: { id: string; title: string; description: string; video_url: string; thumbnail_url: string }[] = JSON.parse(root?.dataset.videos || '[]');
   let broadcastAllMode = false;
 
   function syncSubscriberCounts() {
@@ -508,6 +572,151 @@ const supabaseKey = import.meta.env.PUBLIC_SUPABASE_ANON_KEY || '';
     `;
     editor.chain().focus().insertContent(cardHtml).run();
     insertArticleSelect.value = '';
+  });
+
+  // Insert Existing Video Card into TipTap Editor
+  const insertVideoSelect = document.getElementById('toolbar-insert-video') as HTMLSelectElement | null;
+  insertVideoSelect?.addEventListener('change', () => {
+    const id = insertVideoSelect.value;
+    if (!id) return;
+    const vid = videosData.find(v => v.id === id);
+    if (!vid) return;
+    const watchUrl = vid.video_url || 'https://www.healthtalks.co.tz';
+    const cardHtml = `
+      <hr />
+      ${vid.thumbnail_url ? `<img src="${vid.thumbnail_url}" alt="${vid.title}" />` : ''}
+      <h3>🎬 Video: ${vid.title}</h3>
+      ${vid.description ? `<p>${vid.description}</p>` : ''}
+      <p><a href="${watchUrl}"><strong>Tazama Video Sasa &rarr;</strong></a></p>
+      <hr />
+    `;
+    editor.chain().focus().insertContent(cardHtml).run();
+    insertVideoSelect.value = '';
+  });
+
+  // Live refresh articles & videos dropdowns so newly published content appears immediately
+  (async () => {
+    try {
+      const authToken = await getSupabaseAuthToken(supabaseUrl, supabaseKey);
+      const [artRes, vidRes] = await Promise.all([
+        fetch(`${supabaseUrl}/rest/v1/articles?select=id,title,slug,excerpt,featured_image&status=eq.published&order=created_at.desc&limit=30`, {
+          headers: { 'apikey': supabaseKey, 'Authorization': `Bearer ${authToken}` },
+        }),
+        fetch(`${supabaseUrl}/rest/v1/featured_videos?select=id,title,description,video_url,thumbnail_url&order=created_at.desc&limit=30`, {
+          headers: { 'apikey': supabaseKey, 'Authorization': `Bearer ${authToken}` },
+        }),
+      ]);
+
+      if (artRes.ok && insertArticleSelect) {
+        const rows = await artRes.json();
+        if (Array.isArray(rows) && rows.length > 0) {
+          articlesData = rows.map((a: any) => ({
+            id: a.id,
+            title: a.title,
+            slug: a.slug || a.id,
+            excerpt: a.excerpt || '',
+            image: a.featured_image || '',
+            category: 'Afya',
+          }));
+          insertArticleSelect.innerHTML = '<option value="">+ Makala...</option>' +
+            articlesData.map(a => `<option value="${a.id}">${a.title}</option>`).join('');
+        }
+      }
+
+      if (vidRes.ok && insertVideoSelect) {
+        const rows = await vidRes.json();
+        if (Array.isArray(rows) && rows.length > 0) {
+          videosData = rows.map((v: any) => ({
+            id: v.id,
+            title: v.title,
+            description: v.description || '',
+            video_url: v.video_url || '',
+            thumbnail_url: v.thumbnail_url || '',
+          }));
+          insertVideoSelect.innerHTML = '<option value="">+ Video...</option>' +
+            videosData.map(v => `<option value="${v.id}">${v.title}</option>`).join('');
+        }
+      }
+    } catch {
+      // ignore
+    }
+  })();
+
+  // Existing Images Media Library Modal (Browse Supabase Storage buckets)
+  const mediaModal = document.getElementById('media-library-modal');
+  const mediaGrid = document.getElementById('media-library-grid');
+  const mediaBucketSelect = document.getElementById('media-bucket-select') as HTMLSelectElement | null;
+
+  async function loadBucketImages(bucket: string) {
+    if (!mediaGrid) return;
+    mediaGrid.innerHTML = '<p class="col-span-full text-center text-xs text-text-muted py-10">Inapakia picha kutoka ' + bucket + '...</p>';
+    try {
+      const authToken = await getSupabaseAuthToken(supabaseUrl, supabaseKey);
+      const res = await fetch(`${supabaseUrl}/storage/v1/object/list/${bucket}`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'apikey': supabaseKey,
+          'Authorization': `Bearer ${authToken}`,
+        },
+        body: JSON.stringify({ prefix: '', limit: 100, sortBy: { column: 'created_at', order: 'desc' } }),
+      });
+
+      if (!res.ok) throw new Error('Imeshindwa kusoma bucket.');
+      const items = await res.json();
+      const imageItems = (Array.isArray(items) ? items : []).filter((it: any) =>
+        it?.id && /\.(png|jpe?g|webp|gif|avif|svg)$/i.test(it.name || '')
+      );
+
+      if (imageItems.length === 0) {
+        mediaGrid.innerHTML = '<p class="col-span-full text-center text-xs text-text-muted py-10">Hakuna picha kwenye bucket hili bado.</p>';
+        return;
+      }
+
+      mediaGrid.innerHTML = imageItems
+        .map((it: any) => {
+          const url = `${supabaseUrl}/storage/v1/object/public/${bucket}/${encodeURIComponent(it.name)}`;
+          return `
+            <button
+              type="button"
+              data-img-url="${url}"
+              data-img-name="${it.name}"
+              class="media-pick-btn group relative aspect-square overflow-hidden rounded-xl border border-border bg-bg hover:border-dark-green hover:shadow-md transition cursor-pointer text-left"
+            >
+              <img src="${url}" alt="${it.name}" loading="lazy" class="size-full object-cover group-hover:scale-105 transition duration-300" />
+              <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent p-2">
+                <span class="block truncate text-[10px] font-semibold text-white">${it.name}</span>
+              </div>
+            </button>
+          `;
+        })
+        .join('');
+
+      mediaGrid.querySelectorAll('.media-pick-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const url = btn.getAttribute('data-img-url') || '';
+          const name = btn.getAttribute('data-img-name') || 'Picha';
+          if (url) {
+            editor.chain().focus().setImage({ src: url, alt: name }).run();
+            mediaModal?.classList.add('hidden');
+          }
+        });
+      });
+    } catch (err) {
+      console.error('Media library error:', err);
+      mediaGrid.innerHTML = '<p class="col-span-full text-center text-xs text-red-600 py-10">Haikuweza kupakia picha kutoka bucket hili.</p>';
+    }
+  }
+
+  document.getElementById('btn-open-media-library')?.addEventListener('click', () => {
+    mediaModal?.classList.remove('hidden');
+    loadBucketImages(mediaBucketSelect?.value || 'article-images');
+  });
+  document.getElementById('close-media-library-btn')?.addEventListener('click', () => {
+    mediaModal?.classList.add('hidden');
+  });
+  mediaBucketSelect?.addEventListener('change', () => {
+    loadBucketImages(mediaBucketSelect.value);
   });
 
   const DRAFT_KEY = 'healthtalks_compose_draft_v1';
