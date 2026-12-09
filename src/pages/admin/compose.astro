@@ -1,0 +1,1081 @@
+---
+import AdminLayout from '@/layouts/AdminLayout.astro';
+import { getNewsletterSubscribers } from '@/utils/supabase';
+
+const subscribers = await getNewsletterSubscribers();
+const activeSubscribers = subscribers.filter(s => s.is_active !== false);
+
+const supabaseUrl = import.meta.env.PUBLIC_SUPABASE_URL || 'https://rgbnwbeyrjxmgmamwdgd.supabase.co';
+const supabaseKey = import.meta.env.PUBLIC_SUPABASE_ANON_KEY || '';
+const resendApiKey = import.meta.env.RESEND_API_KEY || '';
+---
+
+<AdminLayout title="Tuma Barua Pepe (Compose Email)" activeNav="compose">
+  <div
+    id="compose-root"
+    data-supabase-url={supabaseUrl}
+    data-supabase-key={supabaseKey}
+    data-resend-key={resendApiKey}
+    data-subscribers={JSON.stringify(activeSubscribers.map(s => ({ email: s.email, name: s.name || '' })))}
+    class="space-y-6"
+  >
+    {/* Page Header */}
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div>
+        <h1 class="text-2xl font-extrabold tracking-tight text-dark-green sm:text-3xl">
+          Tuma Barua Pepe (Compose Email)
+        </h1>
+        <p class="mt-1 text-sm text-text-muted">
+          Andika na tuma barua pepe ya kitaalamu kwa mtu yeyote duniani moja kwa moja kupitia <span class="font-bold text-dark-green">Resend</span> (<code class="text-xs font-mono text-dark-green">info@healthtalks.co.tz</code>).
+        </p>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <select
+          id="template-selector"
+          class="rounded-xl border border-border bg-white px-3 py-2 text-xs font-bold text-dark-green shadow-2xs focus:border-accent focus:outline-none cursor-pointer"
+        >
+          <option value="">Violezo (Templates)...</option>
+          <option value="official">Taarifa Rasmi (Official Notice)</option>
+          <option value="followup">Ufuatiliaji wa Msomaji (Follow-up)</option>
+          <option value="partnership">Ombi la Ushirikiano (Partnership)</option>
+          <option value="newsletter">Dondoo za Afya (Health Tip)</option>
+        </select>
+
+        <button
+          type="button"
+          id="btn-preview-email"
+          class="inline-flex items-center gap-1.5 rounded-xl border border-border bg-white px-3.5 py-2 text-xs font-bold text-dark-green hover:bg-primary-soft transition cursor-pointer shadow-2xs"
+        >
+          <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+            <circle cx="12" cy="12" r="3" />
+          </svg>
+          <span>Hakiki</span>
+        </button>
+      </div>
+    </div>
+
+    {/* Main Gmail-style Composer Card */}
+    <div class="rounded-2xl border border-border bg-white shadow-sm overflow-hidden">
+      {/* Top Status Bar */}
+      <div class="flex flex-wrap items-center justify-between gap-2 bg-dark-green px-5 py-3 text-white">
+        <div class="flex items-center gap-2.5 text-xs font-bold">
+          <svg class="size-4 text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect width="20" height="16" x="2" y="4" rx="2" />
+            <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+          </svg>
+          <span>Ujumbe Mpya (New Message)</span>
+        </div>
+
+        <div class="flex items-center gap-3 text-[11px] text-white/80">
+          <span id="draft-save-indicator">Rasimu huhifadhiwa kiotomatiki</span>
+          <button
+            type="button"
+            id="btn-discard-draft"
+            class="rounded-lg bg-white/10 px-2.5 py-1 font-bold text-white hover:bg-red-500/80 transition cursor-pointer"
+            title="Futa rasimu na uanze upya"
+          >
+            Futa Rasimu
+          </button>
+        </div>
+      </div>
+
+      {/* Email Header Fields (Gmail-style rows) */}
+      <div class="divide-y divide-border/70 text-sm">
+        {/* From Row */}
+        <div class="flex flex-wrap items-center gap-2 px-5 py-2.5 bg-bg/40">
+          <label for="sender-name" class="w-16 shrink-0 text-xs font-bold text-text-muted">Kutoka</label>
+          <div class="flex flex-1 flex-wrap items-center gap-2">
+            <input
+              type="text"
+              id="sender-name"
+              value="HealthTalks"
+              placeholder="Jina la Mtumaji"
+              class="w-44 rounded-lg border border-border bg-white px-2.5 py-1 text-xs font-bold text-dark-green focus:border-accent focus:outline-none"
+            />
+            <span class="text-xs font-mono text-text-muted">&lt;info@healthtalks.co.tz&gt;</span>
+          </div>
+          <div class="flex items-center gap-2 text-xs font-bold text-text-muted">
+            <button type="button" id="toggle-cc-btn" class="hover:text-dark-green hover:underline cursor-pointer">Cc</button>
+            <button type="button" id="toggle-bcc-btn" class="hover:text-dark-green hover:underline cursor-pointer">Bcc</button>
+            <button type="button" id="toggle-replyto-btn" class="hover:text-dark-green hover:underline cursor-pointer">Reply-To</button>
+          </div>
+        </div>
+
+        {/* To Row (Multi-recipient chip input) */}
+        <div class="flex items-start gap-2 px-5 py-2.5">
+          <label for="to-input" class="w-16 shrink-0 pt-1.5 text-xs font-bold text-text-muted">Kwa (To)</label>
+          <div class="flex-1 min-w-0">
+            <div id="to-chips-container" class="flex flex-wrap items-center gap-1.5">
+              <input
+                type="text"
+                id="to-input"
+                autocomplete="off"
+                placeholder="Andika barua pepe kisha bonyeza Enter (mf. jina@gmail.com)..."
+                class="min-w-[220px] flex-1 border-none bg-transparent py-1 text-sm text-text placeholder:text-text-muted/60 focus:outline-none focus:ring-0"
+              />
+            </div>
+            {/* Quick-pick suggestion dropdown */}
+            <div id="to-suggestions" class="hidden mt-1 max-h-40 overflow-y-auto rounded-xl border border-border bg-white shadow-lg divide-y divide-border/50 text-xs"></div>
+          </div>
+          {activeSubscribers.length > 0 && (
+            <button
+              type="button"
+              id="btn-pick-subscriber"
+              class="shrink-0 mt-0.5 rounded-lg border border-border bg-bg px-2.5 py-1 text-[11px] font-bold text-dark-green hover:bg-primary-soft transition cursor-pointer"
+              title="Chagua kutoka orodha ya wasajili"
+            >
+              + Wasajili ({activeSubscribers.length})
+            </button>
+          )}
+        </div>
+
+        {/* Cc Row (Hidden by default) */}
+        <div id="cc-row" class="hidden flex items-start gap-2 px-5 py-2.5">
+          <label for="cc-input" class="w-16 shrink-0 pt-1.5 text-xs font-bold text-text-muted">Cc</label>
+          <div id="cc-chips-container" class="flex flex-1 flex-wrap items-center gap-1.5 min-w-0">
+            <input
+              type="text"
+              id="cc-input"
+              autocomplete="off"
+              placeholder="Ongeza nakala (Cc) kisha bonyeza Enter..."
+              class="min-w-[200px] flex-1 border-none bg-transparent py-1 text-sm text-text placeholder:text-text-muted/60 focus:outline-none focus:ring-0"
+            />
+          </div>
+        </div>
+
+        {/* Bcc Row (Hidden by default) */}
+        <div id="bcc-row" class="hidden flex items-start gap-2 px-5 py-2.5">
+          <label for="bcc-input" class="w-16 shrink-0 pt-1.5 text-xs font-bold text-text-muted">Bcc</label>
+          <div id="bcc-chips-container" class="flex flex-1 flex-wrap items-center gap-1.5 min-w-0">
+            <input
+              type="text"
+              id="bcc-input"
+              autocomplete="off"
+              placeholder="Ongeza nakala ya siri (Bcc) kisha bonyeza Enter..."
+              class="min-w-[200px] flex-1 border-none bg-transparent py-1 text-sm text-text placeholder:text-text-muted/60 focus:outline-none focus:ring-0"
+            />
+          </div>
+        </div>
+
+        {/* Reply-To Row (Hidden by default) */}
+        <div id="replyto-row" class="hidden flex items-center gap-2 px-5 py-2.5">
+          <label for="replyto-input" class="w-16 shrink-0 text-xs font-bold text-text-muted">Reply-To</label>
+          <input
+            type="email"
+            id="replyto-input"
+            placeholder="info@healthtalks.co.tz (barua pepe ya kupokea majibu)"
+            class="flex-1 border-none bg-transparent py-1 text-sm text-text placeholder:text-text-muted/60 focus:outline-none focus:ring-0"
+          />
+        </div>
+
+        {/* Subject Row */}
+        <div class="flex items-center gap-2 px-5 py-2.5">
+          <label for="email-subject" class="w-16 shrink-0 text-xs font-bold text-text-muted">Kichwa</label>
+          <input
+            type="text"
+            id="email-subject"
+            placeholder="Andika kichwa cha barua pepe (Subject)..."
+            class="flex-1 border-none bg-transparent py-1 text-sm font-semibold text-text placeholder:font-normal placeholder:text-text-muted/60 focus:outline-none focus:ring-0"
+          />
+        </div>
+      </div>
+
+      {/* Gmail-Style Formatting Toolbar */}
+      <div class="flex flex-wrap items-center gap-1 border-y border-border bg-bg/60 px-4 py-2 text-text">
+        {/* Undo / Redo */}
+        <button type="button" data-cmd="undo" title="Tendua (Ctrl+Z)" class="toolbar-btn rounded-lg p-1.5 hover:bg-primary-soft hover:text-dark-green transition cursor-pointer">
+          <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>
+        </button>
+        <button type="button" data-cmd="redo" title="Rudia (Ctrl+Y)" class="toolbar-btn rounded-lg p-1.5 hover:bg-primary-soft hover:text-dark-green transition cursor-pointer">
+          <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 7v6h-6"/><path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3l3 2.7"/></svg>
+        </button>
+
+        <span class="mx-1 h-5 w-px bg-border"></span>
+
+        {/* Text Style Select */}
+        <select id="toolbar-heading" title="Mtindo wa Maandishi" class="rounded-lg border border-border bg-white px-2 py-1 text-xs font-bold text-text focus:border-accent focus:outline-none cursor-pointer">
+          <option value="p">Maandishi ya Kawaida</option>
+          <option value="h1">Kichwa Kikubwa (H1)</option>
+          <option value="h2">Kichwa cha Kati (H2)</option>
+          <option value="h3">Kichwa Kidogo (H3)</option>
+        </select>
+
+        <span class="mx-1 h-5 w-px bg-border"></span>
+
+        {/* Bold, Italic, Strike, Code */}
+        <button type="button" data-cmd="bold" title="Herufi Nene (Ctrl+B)" class="toolbar-btn rounded-lg px-2 py-1 text-xs font-extrabold hover:bg-primary-soft hover:text-dark-green transition cursor-pointer">B</button>
+        <button type="button" data-cmd="italic" title="Herufi za Mshazari (Ctrl+I)" class="toolbar-btn rounded-lg px-2 py-1 text-xs font-serif italic font-bold hover:bg-primary-soft hover:text-dark-green transition cursor-pointer">I</button>
+        <button type="button" data-cmd="strike" title="Kata Mstari (Strikethrough)" class="toolbar-btn rounded-lg px-2 py-1 text-xs line-through font-bold hover:bg-primary-soft hover:text-dark-green transition cursor-pointer">S</button>
+        <button type="button" data-cmd="code" title="Kodi (Inline Code)" class="toolbar-btn rounded-lg px-1.5 py-1 text-xs font-mono font-bold hover:bg-primary-soft hover:text-dark-green transition cursor-pointer">&lt;/&gt;</button>
+
+        <span class="mx-1 h-5 w-px bg-border"></span>
+
+        {/* Lists & Quote & Divider */}
+        <button type="button" data-cmd="bulletList" title="Orodha ya Vitone" class="toolbar-btn rounded-lg p-1.5 hover:bg-primary-soft hover:text-dark-green transition cursor-pointer">
+          <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="3.5" cy="6" r="1" fill="currentColor"/><circle cx="3.5" cy="12" r="1" fill="currentColor"/><circle cx="3.5" cy="18" r="1" fill="currentColor"/></svg>
+        </button>
+        <button type="button" data-cmd="orderedList" title="Orodha ya Namba" class="toolbar-btn rounded-lg p-1.5 hover:bg-primary-soft hover:text-dark-green transition cursor-pointer">
+          <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="10" y1="6" x2="21" y2="6"/><line x1="10" y1="12" x2="21" y2="12"/><line x1="10" y1="18" x2="21" y2="18"/><path d="M4 6h1v4"/><path d="M4 10h2"/><path d="M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"/></svg>
+        </button>
+        <button type="button" data-cmd="blockquote" title="Nukuu (Quote)" class="toolbar-btn rounded-lg p-1.5 hover:bg-primary-soft hover:text-dark-green transition cursor-pointer">
+          <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21c3 0 7-1 7-8V5c0-1.25-.756-2.017-2-2H4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2 1 0 1 0 1 1v1c0 1-1 2-2 2s-1 .008-1 1.031V20c0 1 0 1 1 1z"/><path d="M15 21c3 0 7-1 7-8V5c0-1.25-.757-2.017-2-2h-4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2h.75c0 2.25.25 4-2.75 4v3c0 1 0 1 1 1z"/></svg>
+        </button>
+        <button type="button" data-cmd="hr" title="Mstari wa Kutenganisha" class="toolbar-btn rounded-lg p-1.5 hover:bg-primary-soft hover:text-dark-green transition cursor-pointer">
+          <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"/></svg>
+        </button>
+
+        <span class="mx-1 h-5 w-px bg-border"></span>
+
+        {/* Insert Link */}
+        <button type="button" id="btn-insert-link" title="Weka Kiungo (Link)" class="toolbar-btn rounded-lg p-1.5 hover:bg-primary-soft hover:text-dark-green transition cursor-pointer">
+          <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+        </button>
+
+        {/* Insert Inline Image (Upload to Supabase Bucket) */}
+        <label title="Weka Picha Ndani ya Barua Pepe" class="toolbar-btn inline-flex items-center gap-1 rounded-lg p-1.5 hover:bg-primary-soft hover:text-dark-green transition cursor-pointer">
+          <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect width="18" height="18" x="3" y="3" rx="2" ry="2"/>
+            <circle cx="9" cy="9" r="2"/>
+            <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>
+          </svg>
+          <span id="inline-img-status" class="text-[11px] font-bold hidden sm:inline">Picha</span>
+          <input type="file" id="inline-image-upload" class="hidden" accept="image/*" />
+        </label>
+
+        {/* Clear Formatting */}
+        <button type="button" data-cmd="clear" title="Ondoa Muundo (Clear Formatting)" class="toolbar-btn rounded-lg p-1.5 hover:bg-primary-soft hover:text-dark-green transition cursor-pointer">
+          <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/></svg>
+        </button>
+      </div>
+
+      {/* Rich Text Email Body (TipTap) */}
+      <div
+        id="email-editor"
+        class="prose prose-sm sm:prose-base max-w-none min-h-[300px] max-h-[540px] overflow-y-auto px-5 py-4 text-text focus:outline-none"
+      ></div>
+
+      {/* Attachments List */}
+      <div id="attachments-section" class="hidden border-t border-border/70 bg-bg/40 px-5 py-3">
+        <div class="text-[11px] font-bold uppercase tracking-wider text-text-muted mb-2">
+          Viambatisho (Attachments)
+        </div>
+        <div id="attachments-list" class="flex flex-wrap gap-2"></div>
+      </div>
+
+      {/* Options Row (Branded Wrapper + Signature) */}
+      <div class="flex flex-wrap items-center justify-between gap-3 border-t border-border/70 bg-bg/30 px-5 py-3 text-xs">
+        <div class="flex flex-wrap items-center gap-4">
+          <label class="inline-flex items-center gap-2 cursor-pointer font-semibold text-text">
+            <input type="checkbox" id="opt-branded-wrapper" checked class="size-4 rounded border-border text-dark-green focus:ring-accent" />
+            <span>Tumia Kiolezo cha HealthTalks (Branded Header)</span>
+          </label>
+          <label class="inline-flex items-center gap-2 cursor-pointer font-semibold text-text">
+            <input type="checkbox" id="opt-include-signature" checked class="size-4 rounded border-border text-dark-green focus:ring-accent" />
+            <span>Weka Saini ya HealthTalks (Signature)</span>
+          </label>
+        </div>
+        <span class="text-[11px] text-text-muted hidden sm:inline">Njia ya mkato: <kbd class="rounded border border-border bg-white px-1.5 py-0.5 font-mono text-[10px]">Ctrl+Enter</kbd> kutuma</span>
+      </div>
+
+      {/* Status Banner */}
+      <div id="compose-status-banner" class="hidden mx-5 my-3 rounded-xl border p-3.5 text-xs font-semibold"></div>
+
+      {/* Bottom Action Bar (Gmail-style Send + Attach) */}
+      <div class="flex flex-wrap items-center justify-between gap-3 border-t border-border bg-white px-5 py-3.5">
+        <div class="flex items-center gap-2.5">
+          <button
+            type="button"
+            id="btn-send-email"
+            class="inline-flex items-center gap-2 rounded-xl bg-dark-green px-6 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-accent transition cursor-pointer disabled:opacity-50"
+          >
+            <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="m22 2-7 20-4-9-9-4Z" />
+              <path d="M22 2 11 13" />
+            </svg>
+            <span id="btn-send-label">Tuma Barua Pepe (Send)</span>
+          </button>
+
+          {/* Attach File Button (Native Resend Attachments) */}
+          <label class="inline-flex items-center gap-1.5 rounded-xl border border-border bg-white px-3.5 py-2.5 text-xs font-bold text-dark-green hover:bg-primary-soft transition cursor-pointer" title="Ambatisha Faili (PDF, Picha, Nyaraka)">
+            <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48" />
+            </svg>
+            <span>Ambatisha Faili</span>
+            <input type="file" id="file-attachment-input" multiple class="hidden" />
+          </label>
+        </div>
+
+        <div id="word-char-count" class="text-xs text-text-muted font-medium">
+          Maneno: 0
+        </div>
+      </div>
+    </div>
+
+    {/* Recent Sent Emails History */}
+    <div class="rounded-2xl border border-border bg-white p-5 sm:p-6 shadow-2xs">
+      <div class="flex items-center justify-between border-b border-border/70 pb-3 mb-4">
+        <div>
+          <h2 class="text-base font-extrabold text-dark-green">Barua Pepe Zilizotumwa Hivi Karibuni (Sent Log)</h2>
+          <p class="text-xs text-text-muted">Historia ya barua pepe ulizotuma kutoka kivinjari hiki.</p>
+        </div>
+        <button
+          type="button"
+          id="btn-clear-sent-log"
+          class="text-xs font-bold text-text-muted hover:text-red-600 transition cursor-pointer"
+        >
+          Futa Historia
+        </button>
+      </div>
+      <div id="sent-log-container" class="space-y-2.5 text-sm">
+        <p class="text-xs text-text-muted">Bado hujatuma barua pepe yoyote kutoka ukurasa huu.</p>
+      </div>
+    </div>
+  </div>
+
+  {/* Preview Modal */}
+  <div id="preview-modal" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="relative w-full max-w-2xl rounded-2xl bg-white shadow-2xl border border-border max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="flex items-center justify-between border-b border-border px-5 py-4 bg-bg">
+        <div>
+          <h3 class="text-base font-extrabold text-dark-green">Hakiki Barua Pepe (Email Preview)</h3>
+          <p id="preview-meta" class="text-xs text-text-muted mt-0.5"></p>
+        </div>
+        <button type="button" id="close-preview-btn" class="size-8 rounded-lg border border-border bg-white text-text-muted hover:text-text flex items-center justify-center cursor-pointer">✕</button>
+      </div>
+      <div class="flex-1 overflow-y-auto bg-neutral-100 p-4 sm:p-6">
+        <div id="preview-html-frame" class="mx-auto max-w-[620px]"></div>
+      </div>
+    </div>
+  </div>
+</AdminLayout>
+
+<style is:global>
+  #email-editor .ProseMirror {
+    min-height: 280px;
+    outline: none;
+  }
+  #email-editor .ProseMirror p.is-editor-empty:first-child::before {
+    content: attr(data-placeholder);
+    float: left;
+    color: #9ca3af;
+    pointer-events: none;
+    height: 0;
+  }
+  #email-editor .ProseMirror img {
+    max-width: 100%;
+    height: auto;
+    border-radius: 0.75rem;
+    margin: 0.75rem 0;
+  }
+  #email-editor .ProseMirror blockquote {
+    border-left: 3px solid #2e7d1f;
+    padding-left: 1rem;
+    color: #4b5563;
+  }
+  .toolbar-btn.is-active {
+    background-color: #e6f4ea;
+    color: #12380e;
+  }
+</style>
+
+<script>
+  import { Editor } from '@tiptap/core';
+  import StarterKit from '@tiptap/starter-kit';
+  import Placeholder from '@tiptap/extension-placeholder';
+  import Link from '@tiptap/extension-link';
+  import Image from '@tiptap/extension-image';
+  import { uploadToSupabaseBucket } from '@/utils/storageUpload';
+
+  const root = document.getElementById('compose-root');
+  const supabaseUrl = root?.dataset.supabaseUrl || '';
+  const supabaseKey = root?.dataset.supabaseKey || '';
+  const resendApiKey = root?.dataset.resendKey || '';
+  const subscribers: { email: string; name: string }[] = JSON.parse(root?.dataset.subscribers || '[]');
+
+  const DRAFT_KEY = 'healthtalks_compose_draft_v1';
+  const SENT_LOG_KEY = 'healthtalks_compose_sent_log_v1';
+
+  // Recipient lists
+  const recipients = {
+    to: [] as string[],
+    cc: [] as string[],
+    bcc: [] as string[],
+  };
+
+  // Native attachments (base64 for Resend)
+  interface AttachmentItem {
+    filename: string;
+    content: string; // base64
+    size: number;
+  }
+  let attachments: AttachmentItem[] = [];
+
+  // DOM Elements
+  const senderNameInput = document.getElementById('sender-name') as HTMLInputElement;
+  const subjectInput = document.getElementById('email-subject') as HTMLInputElement;
+  const replyToInput = document.getElementById('replyto-input') as HTMLInputElement;
+  const optBranded = document.getElementById('opt-branded-wrapper') as HTMLInputElement;
+  const optSignature = document.getElementById('opt-include-signature') as HTMLInputElement;
+  const statusBanner = document.getElementById('compose-status-banner') as HTMLElement;
+  const sendBtn = document.getElementById('btn-send-email') as HTMLButtonElement;
+  const sendLabel = document.getElementById('btn-send-label') as HTMLElement;
+  const draftIndicator = document.getElementById('draft-save-indicator') as HTMLElement;
+  const wordCountEl = document.getElementById('word-char-count') as HTMLElement;
+
+  // Toggle Cc / Bcc / Reply-To rows
+  document.getElementById('toggle-cc-btn')?.addEventListener('click', () => {
+    const row = document.getElementById('cc-row');
+    row?.classList.toggle('hidden');
+    if (!row?.classList.contains('hidden')) document.getElementById('cc-input')?.focus();
+  });
+  document.getElementById('toggle-bcc-btn')?.addEventListener('click', () => {
+    const row = document.getElementById('bcc-row');
+    row?.classList.toggle('hidden');
+    if (!row?.classList.contains('hidden')) document.getElementById('bcc-input')?.focus();
+  });
+  document.getElementById('toggle-replyto-btn')?.addEventListener('click', () => {
+    const row = document.getElementById('replyto-row');
+    row?.classList.toggle('hidden');
+    if (!row?.classList.contains('hidden')) replyToInput?.focus();
+  });
+
+  // Email validation helper
+  function isValidEmail(email: string): boolean {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+  }
+
+  // Render chip lists for To, Cc, Bcc
+  function setupChipField(field: 'to' | 'cc' | 'bcc') {
+    const container = document.getElementById(`${field}-chips-container`)!;
+    const input = document.getElementById(`${field}-input`) as HTMLInputElement;
+
+    function renderChips() {
+      container.querySelectorAll('.email-chip').forEach(el => el.remove());
+      recipients[field].forEach((email, idx) => {
+        const chip = document.createElement('span');
+        chip.className = 'email-chip inline-flex items-center gap-1.5 rounded-lg bg-primary-soft border border-border px-2.5 py-0.5 text-xs font-bold text-dark-green';
+        chip.innerHTML = `<span>${email}</span><button type="button" class="text-dark-green/70 hover:text-red-600 cursor-pointer font-bold" aria-label="Ondoa">&times;</button>`;
+        chip.querySelector('button')?.addEventListener('click', () => {
+          recipients[field].splice(idx, 1);
+          renderChips();
+          saveDraft();
+        });
+        container.insertBefore(chip, input);
+      });
+    }
+
+    function addEmailsFromText(raw: string) {
+      const parts = raw.split(/[\s,;]+/).map(p => p.trim()).filter(Boolean);
+      let added = false;
+      for (const part of parts) {
+        if (isValidEmail(part) && !recipients[field].includes(part.toLowerCase())) {
+          recipients[field].push(part.toLowerCase());
+          added = true;
+        }
+      }
+      if (added) {
+        input.value = '';
+        renderChips();
+        saveDraft();
+      }
+    }
+
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ',' || e.key === 'Tab') {
+        if (input.value.trim()) {
+          e.preventDefault();
+          addEmailsFromText(input.value);
+        }
+      } else if (e.key === 'Backspace' && !input.value && recipients[field].length > 0) {
+        recipients[field].pop();
+        renderChips();
+        saveDraft();
+      }
+    });
+
+    input.addEventListener('blur', () => {
+      if (input.value.trim()) {
+        addEmailsFromText(input.value);
+      }
+    });
+
+    input.addEventListener('paste', (e) => {
+      const text = e.clipboardData?.getData('text') || '';
+      if (text.includes(',') || text.includes(' ') || text.includes('\n')) {
+        e.preventDefault();
+        addEmailsFromText(text);
+      }
+    });
+
+    return { renderChips, addEmailsFromText };
+  }
+
+  const toField = setupChipField('to');
+  const ccField = setupChipField('cc');
+  const bccField = setupChipField('bcc');
+
+  // Subscriber quick-picker & autocomplete on To input
+  const toInput = document.getElementById('to-input') as HTMLInputElement;
+  const toSuggestions = document.getElementById('to-suggestions')!;
+
+  function renderSuggestions(query: string) {
+    const q = query.trim().toLowerCase();
+    const matches = subscribers
+      .filter(s => !recipients.to.includes(s.email.toLowerCase()))
+      .filter(s => !q || s.email.toLowerCase().includes(q) || s.name.toLowerCase().includes(q))
+      .slice(0, 8);
+
+    if (matches.length === 0) {
+      toSuggestions.classList.add('hidden');
+      return;
+    }
+
+    toSuggestions.innerHTML = matches
+      .map(
+        s => `
+        <button type="button" data-email="${s.email}" class="w-full flex items-center justify-between px-3 py-2 text-left hover:bg-primary-soft/40 transition cursor-pointer">
+          <span class="font-bold text-dark-green">${s.email}</span>
+          <span class="text-text-muted">${s.name || 'Msajili'}</span>
+        </button>`
+      )
+      .join('');
+
+    toSuggestions.querySelectorAll('button').forEach(btn => {
+      btn.addEventListener('mousedown', (e) => {
+        e.preventDefault();
+        const email = btn.getAttribute('data-email') || '';
+        toField.addEmailsFromText(email);
+        toSuggestions.classList.add('hidden');
+      });
+    });
+
+    toSuggestions.classList.remove('hidden');
+  }
+
+  toInput.addEventListener('input', () => {
+    if (toInput.value.trim().length > 0) {
+      renderSuggestions(toInput.value);
+    } else {
+      toSuggestions.classList.add('hidden');
+    }
+  });
+  toInput.addEventListener('blur', () => {
+    setTimeout(() => toSuggestions.classList.add('hidden'), 150);
+  });
+
+  document.getElementById('btn-pick-subscriber')?.addEventListener('click', () => {
+    if (toSuggestions.classList.contains('hidden')) {
+      renderSuggestions('');
+      toInput.focus();
+    } else {
+      toSuggestions.classList.add('hidden');
+    }
+  });
+
+  // Initialize TipTap Editor
+  const editor = new Editor({
+    element: document.getElementById('email-editor')!,
+    extensions: [
+      StarterKit,
+      Placeholder.configure({
+        placeholder: 'Andika ujumbe wako hapa... Unaweza kuweka herufi nene, orodha, viungo, au kubandika picha moja kwa moja.',
+      }),
+      Link.configure({
+        openOnClick: false,
+        HTMLAttributes: {
+          style: 'color: #2E7D1F; text-decoration: underline;',
+        },
+      }),
+      Image.configure({
+        HTMLAttributes: {
+          style: 'max-width: 100%; height: auto; border-radius: 8px; margin: 12px 0;',
+        },
+      }),
+    ],
+    content: '',
+    onUpdate: () => {
+      updateWordCount();
+      updateToolbarState();
+      saveDraft();
+    },
+    onSelectionUpdate: () => {
+      updateToolbarState();
+    },
+  });
+
+  function updateWordCount() {
+    const text = editor.getText().trim();
+    const words = text ? text.split(/\s+/).length : 0;
+    wordCountEl.textContent = `Maneno: ${words}`;
+  }
+
+  // Toolbar Commands
+  const headingSelect = document.getElementById('toolbar-heading') as HTMLSelectElement;
+  headingSelect?.addEventListener('change', () => {
+    const val = headingSelect.value;
+    if (val === 'p') editor.chain().focus().setParagraph().run();
+    if (val === 'h1') editor.chain().focus().toggleHeading({ level: 1 }).run();
+    if (val === 'h2') editor.chain().focus().toggleHeading({ level: 2 }).run();
+    if (val === 'h3') editor.chain().focus().toggleHeading({ level: 3 }).run();
+  });
+
+  document.querySelectorAll('.toolbar-btn[data-cmd]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const cmd = btn.getAttribute('data-cmd');
+      if (cmd === 'undo') editor.chain().focus().undo().run();
+      if (cmd === 'redo') editor.chain().focus().redo().run();
+      if (cmd === 'bold') editor.chain().focus().toggleBold().run();
+      if (cmd === 'italic') editor.chain().focus().toggleItalic().run();
+      if (cmd === 'strike') editor.chain().focus().toggleStrike().run();
+      if (cmd === 'code') editor.chain().focus().toggleCode().run();
+      if (cmd === 'bulletList') editor.chain().focus().toggleBulletList().run();
+      if (cmd === 'orderedList') editor.chain().focus().toggleOrderedList().run();
+      if (cmd === 'blockquote') editor.chain().focus().toggleBlockquote().run();
+      if (cmd === 'hr') editor.chain().focus().setHorizontalRule().run();
+      if (cmd === 'clear') editor.chain().focus().unsetAllMarks().clearNodes().run();
+      updateToolbarState();
+    });
+  });
+
+  function updateToolbarState() {
+    document.querySelectorAll('.toolbar-btn[data-cmd]').forEach(btn => {
+      const cmd = btn.getAttribute('data-cmd') || '';
+      if (['bold', 'italic', 'strike', 'code', 'bulletList', 'orderedList', 'blockquote'].includes(cmd)) {
+        btn.classList.toggle('is-active', editor.isActive(cmd));
+      }
+    });
+    if (headingSelect) {
+      if (editor.isActive('heading', { level: 1 })) headingSelect.value = 'h1';
+      else if (editor.isActive('heading', { level: 2 })) headingSelect.value = 'h2';
+      else if (editor.isActive('heading', { level: 3 })) headingSelect.value = 'h3';
+      else headingSelect.value = 'p';
+    }
+  }
+
+  // Insert Link
+  document.getElementById('btn-insert-link')?.addEventListener('click', () => {
+    const previousUrl = editor.getAttributes('link').href || '';
+    const url = prompt('Weka kiungo (URL mf. https://www.healthtalks.co.tz):', previousUrl);
+    if (url === null) return;
+    if (url.trim() === '') {
+      editor.chain().focus().extendMarkRange('link').unsetLink().run();
+    } else {
+      const normalized = /^https?:\/\//i.test(url.trim()) ? url.trim() : `https://${url.trim()}`;
+      editor.chain().focus().extendMarkRange('link').setLink({ href: normalized }).run();
+    }
+  });
+
+  // Inline Image Upload to Supabase bucket
+  const inlineImgInput = document.getElementById('inline-image-upload') as HTMLInputElement;
+  const inlineImgStatus = document.getElementById('inline-img-status')!;
+  inlineImgInput?.addEventListener('change', async (e) => {
+    const target = e.target as HTMLInputElement;
+    const file = target.files?.[0];
+    if (!file) return;
+
+    inlineImgStatus.textContent = 'Inapakia...';
+    try {
+      const { url } = await uploadToSupabaseBucket(supabaseUrl, supabaseKey, 'announcements', file);
+      editor.chain().focus().setImage({ src: url, alt: file.name }).run();
+      inlineImgStatus.textContent = 'Imewekwa ✓';
+      setTimeout(() => { inlineImgStatus.textContent = 'Picha'; }, 2000);
+    } catch (err: any) {
+      alert(`Haikuweza kupakia picha: ${err?.message || 'Hitilafu'}`);
+      inlineImgStatus.textContent = 'Picha';
+    } finally {
+      target.value = '';
+    }
+  });
+
+  // Native File Attachments (Base64 for Resend)
+  const attachmentInput = document.getElementById('file-attachment-input') as HTMLInputElement;
+  const attachmentsSection = document.getElementById('attachments-section')!;
+  const attachmentsList = document.getElementById('attachments-list')!;
+
+  function renderAttachments() {
+    if (attachments.length === 0) {
+      attachmentsSection.classList.add('hidden');
+      return;
+    }
+    attachmentsSection.classList.remove('hidden');
+    attachmentsList.innerHTML = attachments
+      .map(
+        (att, idx) => `
+        <div class="inline-flex items-center gap-2 rounded-xl border border-border bg-white px-3 py-1.5 text-xs font-bold text-dark-green shadow-2xs">
+          <span>📎 ${att.filename}</span>
+          <span class="text-[10px] font-normal text-text-muted">(${(att.size / 1024).toFixed(1)} KB)</span>
+          <button type="button" data-idx="${idx}" class="remove-att-btn text-text-muted hover:text-red-600 cursor-pointer font-bold">&times;</button>
+        </div>`
+      )
+      .join('');
+
+    attachmentsList.querySelectorAll('.remove-att-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const idx = parseInt(btn.getAttribute('data-idx') || '0', 10);
+        attachments.splice(idx, 1);
+        renderAttachments();
+      });
+    });
+  }
+
+  attachmentInput?.addEventListener('change', async (e) => {
+    const target = e.target as HTMLInputElement;
+    const files = Array.from(target.files || []);
+    for (const file of files) {
+      if (file.size > 10 * 1024 * 1024) {
+        alert(`Faili "${file.name}" ni kubwa sana (kiwango cha juu ni 10MB).`);
+        continue;
+      }
+      const base64 = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const res = (reader.result as string) || '';
+          resolve(res.split(',')[1] || '');
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+      attachments.push({ filename: file.name, content: base64, size: file.size });
+    }
+    renderAttachments();
+    target.value = '';
+  });
+
+  // Quick Templates
+  const templates: Record<string, { subject: string; html: string }> = {
+    official: {
+      subject: 'Taarifa Rasmi kutoka HealthTalks',
+      html: `<p>Habari,</p><p>Tunapenda kukufahamisha kuhusu taarifa mpya muhimu kutoka timu ya <strong>HealthTalks Tanzania</strong>.</p><blockquote>Weka ujumbe wako mkuu hapa...</blockquote><p>Kwa maelezo zaidi, tembelea tovuti yetu <a href="https://www.healthtalks.co.tz">www.healthtalks.co.tz</a> au jibu barua pepe hii moja kwa moja.</p><p>Ahsante sana,<br/><strong>Timu ya HealthTalks</strong></p>`,
+    },
+    followup: {
+      subject: 'Ufuatiliaji wa Swali Lako la Kiafya — HealthTalks',
+      html: `<p>Habari,</p><p>Asante kwa kuwasiliana na HealthTalks. Tunafuatilia ujumbe wako ili kuhakikisha umepata msaada na maelezo sahihi uliyohitaji.</p><p>Tafadhali usisite kutujibu ikiwa una maswali yoyote ya ziada.</p><p>Tunakutakia afya njema,<br/><strong>HealthTalks Support</strong></p>`,
+    },
+    partnership: {
+      subject: 'Fursa ya Ushirikiano na HealthTalks Tanzania',
+      html: `<p>Habari,</p><p>Tunawasiliana nanyi kutoka <strong>HealthTalks</strong> — jukwaa la elimu ya afya iliyothibitishwa kisayansi nchini Tanzania.</p><p>Tungependa kujadili fursa ya ushirikiano katika:</p><ul><li>Uelimishaji wa jamii kuhusu afya na lishe</li><li>Kampeni za pamoja za kinga ya magonjwa</li><li>Maudhui ya kitaalamu ya kitabibu</li></ul><p>Je, tunaweza kupanga mazungumzo mafupi wiki hii?</p><p>Wako katika utumishi,<br/><strong>Timu ya HealthTalks</strong></p>`,
+    },
+    newsletter: {
+      subject: 'Dondoo za Afya Wiki Hii — HealthTalks',
+      html: `<h2>Dondoo Muhimu za Afya</h2><p>Habari msomaji wetu,</p><p>Haya ni mambo 3 muhimu ya kuzingatia wiki hii kwa ajili ya afya yako:</p><ol><li><strong>Maji ya kutosha:</strong> Kunywa angalau glasi 8 za maji safi kila siku.</li><li><strong>Usingizi bora:</strong> Lala masaa 7–8 kila usiku ili mwili ujirekebishe.</li><li><strong>Mazoezi mepesi:</strong> Tembea angalau dakika 30 kila siku.</li></ol><p>Soma makala zaidi kwenye <a href="https://www.healthtalks.co.tz/blog">Blog ya HealthTalks</a>.</p>`,
+    },
+  };
+
+  const templateSelect = document.getElementById('template-selector') as HTMLSelectElement;
+  templateSelect?.addEventListener('change', () => {
+    const key = templateSelect.value;
+    if (!key || !templates[key]) return;
+    if (editor.getText().trim().length > 0 && !confirm('Kiolezo hiki kitabadilisha maandishi yaliyopo. Endelea?')) {
+      templateSelect.value = '';
+      return;
+    }
+    subjectInput.value = templates[key].subject;
+    editor.commands.setContent(templates[key].html);
+    templateSelect.value = '';
+    saveDraft();
+  });
+
+  // Build Final HTML Email
+  function buildEmailHtml(): string {
+    const bodyHtml = editor.getHTML();
+    const signatureHtml = optSignature.checked
+      ? `<div style="margin-top: 28px; padding-top: 16px; border-top: 1px solid #e5e7eb; font-size: 12px; color: #6b7280;">
+           <strong style="color: #12380E; font-size: 13px;">HealthTalks Tanzania</strong><br/>
+           Elimu ya Afya Iliyothibitishwa Kisayansi<br/>
+           <a href="https://www.healthtalks.co.tz" style="color: #2E7D1F; text-decoration: none;">www.healthtalks.co.tz</a> · info@healthtalks.co.tz
+         </div>`
+      : '';
+
+    if (!optBranded.checked) {
+      return `
+        <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #1f2937; font-size: 15px; line-height: 1.65; max-width: 620px;">
+          ${bodyHtml}
+          ${signatureHtml}
+        </div>
+      `;
+    }
+
+    return `
+      <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 620px; margin: 0 auto; border: 1px solid #e5e7eb; border-radius: 14px; overflow: hidden; background-color: #ffffff;">
+        <div style="background-color: #12380E; padding: 20px 28px; color: #ffffff;">
+          <h1 style="margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -0.02em;">HealthTalks</h1>
+          <p style="margin: 4px 0 0; font-size: 12px; color: #A8E08A;">Elimu ya Afya Iliyothibitishwa Kisayansi</p>
+        </div>
+        <div style="padding: 28px; color: #1f2937; font-size: 15px; line-height: 1.65;">
+          ${bodyHtml}
+          ${signatureHtml}
+        </div>
+        <div style="background-color: #f9fafb; padding: 14px 28px; border-top: 1px solid #e5e7eb; font-size: 11px; color: #6b7280; text-align: center;">
+          Barua pepe hii imetumwa kutoka <strong>HealthTalks</strong> (info@healthtalks.co.tz).
+        </div>
+      </div>
+    `;
+  }
+
+  // Preview Modal
+  const previewModal = document.getElementById('preview-modal')!;
+  const previewFrame = document.getElementById('preview-html-frame')!;
+  const previewMeta = document.getElementById('preview-meta')!;
+
+  document.getElementById('btn-preview-email')?.addEventListener('click', () => {
+    const toList = recipients.to.length ? recipients.to.join(', ') : '(Hakuna mpokeaji bado)';
+    previewMeta.textContent = `Kwa: ${toList} · Kichwa: ${subjectInput.value || '(Bila Kichwa)'}`;
+    previewFrame.innerHTML = buildEmailHtml();
+    previewModal.classList.remove('hidden');
+  });
+  document.getElementById('close-preview-btn')?.addEventListener('click', () => {
+    previewModal.classList.add('hidden');
+  });
+
+  // Draft Auto-save & Restore
+  let draftTimer: ReturnType<typeof setTimeout> | null = null;
+  function saveDraft() {
+    if (draftTimer) clearTimeout(draftTimer);
+    draftTimer = setTimeout(() => {
+      try {
+        localStorage.setItem(
+          DRAFT_KEY,
+          JSON.stringify({
+            senderName: senderNameInput.value,
+            to: recipients.to,
+            cc: recipients.cc,
+            bcc: recipients.bcc,
+            replyTo: replyToInput.value,
+            subject: subjectInput.value,
+            html: editor.getHTML(),
+            branded: optBranded.checked,
+            signature: optSignature.checked,
+          })
+        );
+        draftIndicator.textContent = `Rasimu imehifadhiwa (${new Date().toLocaleTimeString('sw-TZ', { hour: '2-digit', minute: '2-digit' })})`;
+      } catch {
+        // ignore storage quota errors
+      }
+    }, 500);
+  }
+
+  function restoreDraft() {
+    try {
+      const raw = localStorage.getItem(DRAFT_KEY);
+      if (!raw) return;
+      const d = JSON.parse(raw);
+      if (d.senderName) senderNameInput.value = d.senderName;
+      if (Array.isArray(d.to)) { recipients.to = d.to; toField.renderChips(); }
+      if (Array.isArray(d.cc) && d.cc.length) { recipients.cc = d.cc; ccField.renderChips(); document.getElementById('cc-row')?.classList.remove('hidden'); }
+      if (Array.isArray(d.bcc) && d.bcc.length) { recipients.bcc = d.bcc; bccField.renderChips(); document.getElementById('bcc-row')?.classList.remove('hidden'); }
+      if (d.replyTo) { replyToInput.value = d.replyTo; document.getElementById('replyto-row')?.classList.remove('hidden'); }
+      if (d.subject) subjectInput.value = d.subject;
+      if (d.html) editor.commands.setContent(d.html);
+      if (typeof d.branded === 'boolean') optBranded.checked = d.branded;
+      if (typeof d.signature === 'boolean') optSignature.checked = d.signature;
+      updateWordCount();
+    } catch {
+      // ignore
+    }
+  }
+
+  senderNameInput.addEventListener('input', saveDraft);
+  subjectInput.addEventListener('input', saveDraft);
+  replyToInput.addEventListener('input', saveDraft);
+  optBranded.addEventListener('change', saveDraft);
+  optSignature.addEventListener('change', saveDraft);
+
+  document.getElementById('btn-discard-draft')?.addEventListener('click', () => {
+    if (!confirm('Una uhakika unataka kufuta rasimu hii na kuanza upya?')) return;
+    recipients.to = [];
+    recipients.cc = [];
+    recipients.bcc = [];
+    attachments = [];
+    toField.renderChips();
+    ccField.renderChips();
+    bccField.renderChips();
+    renderAttachments();
+    subjectInput.value = '';
+    replyToInput.value = '';
+    editor.commands.setContent('');
+    localStorage.removeItem(DRAFT_KEY);
+    statusBanner.classList.add('hidden');
+    draftIndicator.textContent = 'Rasimu imefutwa';
+    updateWordCount();
+  });
+
+  // Sent History Log
+  interface SentEntry {
+    to: string[];
+    subject: string;
+    date: string;
+    attachmentsCount: number;
+  }
+
+  function renderSentLog() {
+    const container = document.getElementById('sent-log-container')!;
+    let entries: SentEntry[] = [];
+    try {
+      entries = JSON.parse(localStorage.getItem(SENT_LOG_KEY) || '[]');
+    } catch {
+      entries = [];
+    }
+
+    if (entries.length === 0) {
+      container.innerHTML = '<p class="text-xs text-text-muted">Bado hujatuma barua pepe yoyote kutoka ukurasa huu.</p>';
+      return;
+    }
+
+    container.innerHTML = entries
+      .map(
+        e => `
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-xl border border-border/70 bg-bg/50 px-4 py-3">
+          <div class="min-w-0">
+            <div class="font-bold text-dark-green text-xs sm:text-sm truncate">${e.subject}</div>
+            <div class="text-[11px] text-text-muted truncate">Kwa: ${e.to.join(', ')}${e.attachmentsCount ? ` · 📎 ${e.attachmentsCount}` : ''}</div>
+          </div>
+          <span class="shrink-0 text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-md px-2 py-0.5">✓ ${e.date}</span>
+        </div>`
+      )
+      .join('');
+  }
+
+  function appendSentLog(entry: SentEntry) {
+    let entries: SentEntry[] = [];
+    try {
+      entries = JSON.parse(localStorage.getItem(SENT_LOG_KEY) || '[]');
+    } catch {
+      entries = [];
+    }
+    entries.unshift(entry);
+    localStorage.setItem(SENT_LOG_KEY, JSON.stringify(entries.slice(0, 15)));
+    renderSentLog();
+  }
+
+  document.getElementById('btn-clear-sent-log')?.addEventListener('click', () => {
+    localStorage.removeItem(SENT_LOG_KEY);
+    renderSentLog();
+  });
+
+  // Show status helper
+  function showStatus(type: 'info' | 'success' | 'error', message: string) {
+    statusBanner.classList.remove('hidden', 'bg-amber-50', 'border-amber-200', 'text-amber-800', 'bg-emerald-50', 'border-emerald-200', 'text-emerald-800', 'bg-red-50', 'border-red-200', 'text-red-700');
+    if (type === 'info') statusBanner.classList.add('bg-amber-50', 'border-amber-200', 'text-amber-800');
+    if (type === 'success') statusBanner.classList.add('bg-emerald-50', 'border-emerald-200', 'text-emerald-800');
+    if (type === 'error') statusBanner.classList.add('bg-red-50', 'border-red-200', 'text-red-700');
+    statusBanner.textContent = message;
+  }
+
+  // Send Email via Resend
+  async function handleSendEmail() {
+    // Capture any un-entered text in To/Cc/Bcc inputs
+    if (toInput.value.trim()) toField.addEmailsFromText(toInput.value);
+    const ccInput = document.getElementById('cc-input') as HTMLInputElement;
+    const bccInput = document.getElementById('bcc-input') as HTMLInputElement;
+    if (ccInput?.value.trim()) ccField.addEmailsFromText(ccInput.value);
+    if (bccInput?.value.trim()) bccField.addEmailsFromText(bccInput.value);
+
+    const subject = subjectInput.value.trim();
+    const plainText = editor.getText().trim();
+
+    if (recipients.to.length === 0) {
+      showStatus('error', 'Tafadhali weka angalau anwani moja sahihi ya mpokeaji (To).');
+      toInput.focus();
+      return;
+    }
+    if (!subject) {
+      showStatus('error', 'Tafadhali weka kichwa cha barua pepe (Subject).');
+      subjectInput.focus();
+      return;
+    }
+    if (!plainText && !editor.getHTML().includes('<img')) {
+      showStatus('error', 'Tafadhali andika ujumbe wa barua pepe kabla ya kutuma.');
+      editor.commands.focus();
+      return;
+    }
+    if (!resendApiKey) {
+      showStatus('error', 'RESEND_API_KEY haijawekwa kwenye mazingira (.env).');
+      return;
+    }
+
+    sendBtn.disabled = true;
+    sendLabel.textContent = 'Inatuma...';
+    showStatus('info', `Inatuma barua pepe kwenda kwa ${recipients.to.join(', ')}...`);
+
+    const senderDisplay = senderNameInput.value.trim() || 'HealthTalks';
+    const payload: Record<string, any> = {
+      from: `${senderDisplay} <info@healthtalks.co.tz>`,
+      to: recipients.to,
+      subject,
+      html: buildEmailHtml(),
+      text: plainText,
+    };
+
+    if (recipients.cc.length > 0) payload.cc = recipients.cc;
+    if (recipients.bcc.length > 0) payload.bcc = recipients.bcc;
+    if (replyToInput.value.trim() && isValidEmail(replyToInput.value)) {
+      payload.reply_to = replyToInput.value.trim();
+    }
+    if (attachments.length > 0) {
+      payload.attachments = attachments.map(a => ({
+        filename: a.filename,
+        content: a.content,
+      }));
+    }
+
+    try {
+      const res = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${resendApiKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(payload),
+      });
+
+      if (res.ok) {
+        appendSentLog({
+          to: [...recipients.to],
+          subject,
+          date: new Date().toLocaleString('sw-TZ', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }),
+          attachmentsCount: attachments.length,
+        });
+        showStatus('success', `✓ Barua pepe imetumwa kikamilifu kwa ${recipients.to.join(', ')}!`);
+
+        // Reset composer
+        recipients.to = [];
+        recipients.cc = [];
+        recipients.bcc = [];
+        attachments = [];
+        toField.renderChips();
+        ccField.renderChips();
+        bccField.renderChips();
+        renderAttachments();
+        subjectInput.value = '';
+        editor.commands.setContent('');
+        localStorage.removeItem(DRAFT_KEY);
+        updateWordCount();
+      } else {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData.message || `Resend imerudisha kosa (${res.status})`);
+      }
+    } catch (err: any) {
+      console.error('Resend send error:', err);
+      showStatus('error', `Hitilafu: ${err?.message || 'Haikuweza kutuma barua pepe. Hakikisha domain au API key yako.'}`);
+    } finally {
+      sendBtn.disabled = false;
+      sendLabel.textContent = 'Tuma Barua Pepe (Send)';
+    }
+  }
+
+  sendBtn.addEventListener('click', handleSendEmail);
+
+  // Ctrl+Enter / Cmd+Enter shortcut to send (like Gmail)
+  document.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+      e.preventDefault();
+      handleSendEmail();
+    }
+  });
+
+  // Init
+  restoreDraft();
+  renderSentLog();
+</script>
