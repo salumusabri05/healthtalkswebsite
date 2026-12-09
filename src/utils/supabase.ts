@@ -6,10 +6,10 @@ const supabaseUrl =
   'https://rgbnwbeyrjxmgmamwdgd.supabase.co';
 
 const supabaseKey =
-  import.meta.env.SUPABASE_SERVICE_ROLE_KEY ||
-  process.env.SUPABASE_SERVICE_ROLE_KEY ||
   import.meta.env.PUBLIC_SUPABASE_ANON_KEY ||
   process.env.PUBLIC_SUPABASE_ANON_KEY ||
+  import.meta.env.SUPABASE_SERVICE_ROLE_KEY ||
+  process.env.SUPABASE_SERVICE_ROLE_KEY ||
   '';
 
 export const supabase = createClient(supabaseUrl, supabaseKey, {
