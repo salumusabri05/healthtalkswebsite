@@ -9,8 +9,7 @@ const { data: rawMessages } = await supabase
 
 const messages = rawMessages || [];
 const supabaseUrl = import.meta.env.PUBLIC_SUPABASE_URL || 'https://rgbnwbeyrjxmgmamwdgd.supabase.co';
-const supabaseKey = import.meta.env.PUBLIC_SUPABASE_ANON_KEY || import.meta.env.SUPABASE_SERVICE_ROLE_KEY || '';
-const resendApiKey = import.meta.env.RESEND_API_KEY || '';
+const supabaseKey = import.meta.env.PUBLIC_SUPABASE_ANON_KEY || '';
 ---
 
 <AdminLayout title="Ujumbe wa Wasomaji" activeNav="messages">
@@ -254,7 +253,7 @@ const resendApiKey = import.meta.env.RESEND_API_KEY || '';
     </div>
   </div>
 
-  <script define:vars={{ supabaseUrl, supabaseKey, resendApiKey }}>
+  <script define:vars={{ supabaseUrl, supabaseKey }}>
     const replyModal = document.getElementById('reply-modal');
     const closeBtn = document.getElementById('close-reply-modal-btn');
     const cancelBtn = document.getElementById('cancel-reply-modal-btn');
@@ -380,11 +379,6 @@ const resendApiKey = import.meta.env.RESEND_API_KEY || '';
 
       if (!toEmail || !subject || !body) return;
 
-      if (!resendApiKey) {
-        alert('Resend API Key haijasanidiwa kwenye mfumo.');
-        return;
-      }
-
       sendBtn.disabled = true;
       sendBtn.innerHTML = 'Inatuma jibu...';
       replyStatus.classList.remove('hidden', 'bg-red-100', 'text-red-800', 'bg-emerald-100', 'text-emerald-800');
@@ -412,10 +406,9 @@ const resendApiKey = import.meta.env.RESEND_API_KEY || '';
       `;
 
       try {
-        const res = await fetch('https://api.resend.com/emails', {
+        const res = await fetch('/api/send-email', {
           method: 'POST',
           headers: {
-            'Authorization': `Bearer ${resendApiKey}`,
             'Content-Type': 'application/json',
           },
           body: JSON.stringify({

@@ -7,7 +7,6 @@ const activeSubscribers = subscribers.filter(s => s.is_active !== false);
 
 const supabaseUrl = import.meta.env.PUBLIC_SUPABASE_URL || 'https://rgbnwbeyrjxmgmamwdgd.supabase.co';
 const supabaseKey = import.meta.env.PUBLIC_SUPABASE_ANON_KEY || '';
-const resendApiKey = import.meta.env.RESEND_API_KEY || '';
 ---
 
 <AdminLayout title="Tuma Barua Pepe (Compose Email)" activeNav="compose">
@@ -15,7 +14,6 @@ const resendApiKey = import.meta.env.RESEND_API_KEY || '';
     id="compose-root"
     data-supabase-url={supabaseUrl}
     data-supabase-key={supabaseKey}
-    data-resend-key={resendApiKey}
     data-subscribers={JSON.stringify(activeSubscribers.map(s => ({ email: s.email, name: s.name || '' })))}
     class="space-y-6"
   >
@@ -384,14 +382,12 @@ const resendApiKey = import.meta.env.RESEND_API_KEY || '';
   import { Editor } from '@tiptap/core';
   import StarterKit from '@tiptap/starter-kit';
   import Placeholder from '@tiptap/extension-placeholder';
-  import Link from '@tiptap/extension-link';
   import Image from '@tiptap/extension-image';
   import { uploadToSupabaseBucket } from '@/utils/storageUpload';
 
   const root = document.getElementById('compose-root');
   const supabaseUrl = root?.dataset.supabaseUrl || '';
   const supabaseKey = root?.dataset.supabaseKey || '';
-  const resendApiKey = root?.dataset.resendKey || '';
   const subscribers: { email: string; name: string }[] = JSON.parse(root?.dataset.subscribers || '[]');
 
   const DRAFT_KEY = 'healthtalks_compose_draft_v1';
@@ -578,15 +574,16 @@ const resendApiKey = import.meta.env.RESEND_API_KEY || '';
   const editor = new Editor({
     element: document.getElementById('email-editor')!,
     extensions: [
-      StarterKit,
+      StarterKit.configure({
+        link: {
+          openOnClick: false,
+          HTMLAttributes: {
+            style: 'color: #2E7D1F; text-decoration: underline;',
+          },
+        },
+      }),
       Placeholder.configure({
         placeholder: 'Andika ujumbe wako hapa... Unaweza kuweka herufi nene, orodha, viungo, au kubandika picha moja kwa moja.',
-      }),
-      Link.configure({
-        openOnClick: false,
-        HTMLAttributes: {
-          style: 'color: #2E7D1F; text-decoration: underline;',
-        },
       }),
       Image.configure({
         HTMLAttributes: {
@@ -990,10 +987,6 @@ const resendApiKey = import.meta.env.RESEND_API_KEY || '';
       editor.commands.focus();
       return;
     }
-    if (!resendApiKey) {
-      showStatus('error', 'RESEND_API_KEY haijawekwa kwenye mazingira (.env).');
-      return;
-    }
 
     sendBtn.disabled = true;
     sendLabel.textContent = 'Inatuma...';
@@ -1021,10 +1014,9 @@ const resendApiKey = import.meta.env.RESEND_API_KEY || '';
     }
 
     try {
-      const res = await fetch('https://api.resend.com/emails', {
+      const res = await fetch('/api/send-email', {
         method: 'POST',
         headers: {
-          'Authorization': `Bearer ${resendApiKey}`,
           'Content-Type': 'application/json',
         },
         body: JSON.stringify(payload),

@@ -4,8 +4,7 @@ import { getNewsletterSubscribers } from '@/utils/supabase';
 
 const subscribers = await getNewsletterSubscribers();
 const supabaseUrl = import.meta.env.PUBLIC_SUPABASE_URL || 'https://rgbnwbeyrjxmgmamwdgd.supabase.co';
-const supabaseKey = import.meta.env.PUBLIC_SUPABASE_ANON_KEY || import.meta.env.SUPABASE_SERVICE_ROLE_KEY || '';
-const resendApiKey = import.meta.env.RESEND_API_KEY || '';
+const supabaseKey = import.meta.env.PUBLIC_SUPABASE_ANON_KEY || '';
 
 const activeSubscribers = subscribers.filter(s => s.is_active);
 ---
@@ -293,7 +292,7 @@ const activeSubscribers = subscribers.filter(s => s.is_active);
     </div>
   </div>
 
-  <script define:vars={{ supabaseUrl, supabaseKey, subscribers, resendApiKey }}>
+  <script define:vars={{ supabaseUrl, supabaseKey, subscribers }}>
     // Modal toggles
     const modal = document.getElementById('add-modal');
     document.getElementById('open-modal-btn')?.addEventListener('click', () => modal?.classList.remove('hidden'));
@@ -476,11 +475,6 @@ const activeSubscribers = subscribers.filter(s => s.is_active);
         return;
       }
 
-      if (!resendApiKey) {
-        alert('Resend API Key haijasanidiwa kwenye mfumo.');
-        return;
-      }
-
       sendBtn.disabled = true;
       sendBtn.innerHTML = 'Inatuma jarida... Tafadhali subiri...';
       broadcastStatus.classList.remove('hidden', 'bg-red-100', 'text-red-800', 'bg-emerald-100', 'text-emerald-800');
@@ -518,13 +512,12 @@ const activeSubscribers = subscribers.filter(s => s.is_active);
       }));
 
       try {
-        const res = await fetch('https://api.resend.com/emails/batch', {
+        const res = await fetch('/api/send-email', {
           method: 'POST',
           headers: {
-            'Authorization': `Bearer ${resendApiKey}`,
             'Content-Type': 'application/json',
           },
-          body: JSON.stringify(batchPayload.slice(0, 100)),
+          body: JSON.stringify({ batch: batchPayload.slice(0, 100) }),
         });
 
         if (res.ok) {
