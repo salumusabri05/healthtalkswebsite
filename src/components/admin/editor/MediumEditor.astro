@@ -423,6 +423,7 @@ const { initialArticle = null, supabaseUrl, supabaseKey } = Astro.props;
   import Link from '@tiptap/extension-link';
   import Image from '@tiptap/extension-image';
   import { markdownToHtml } from '@/utils/markdownParser';
+  import { uploadToSupabaseBucket } from '@/utils/storageUpload';
 
   // Read config from DOM root
   const rootEl = document.getElementById('editor-root');
@@ -628,31 +629,16 @@ const { initialArticle = null, supabaseUrl, supabaseKey } = Astro.props;
     if (!file) return;
 
     setStatusSaving();
-    const cleanName = `${Date.now()}_${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
 
     try {
-      const res = await fetch(`${supabaseUrl}/storage/v1/object/article-images/${cleanName}`, {
-        method: 'POST',
-        headers: {
-          'apikey': supabaseKey,
-          'Authorization': `Bearer ${supabaseKey}`,
-          'Content-Type': file.type || 'application/octet-stream',
-        },
-        body: file,
-      });
-
-      if (res.ok) {
-        const publicUrl = `${supabaseUrl}/storage/v1/object/public/article-images/${cleanName}`;
-        editor.chain().focus().setImage({ src: publicUrl }).run();
-        plusMenu?.classList.add('hidden');
-        plusIcon?.classList.remove('rotate-45');
-        scheduleAutosave();
-      } else {
-        alert('Haikuweza kupakia picha kwenye article-images bucket.');
-      }
-    } catch (err) {
-      console.error(err);
-      alert('Hitilafu wakati wa kupakia picha.');
+      const { url: publicUrl } = await uploadToSupabaseBucket(supabaseUrl, supabaseKey, 'article-images', file);
+      editor.chain().focus().setImage({ src: publicUrl }).run();
+      plusMenu?.classList.add('hidden');
+      plusIcon?.classList.remove('rotate-45');
+      scheduleAutosave();
+    } catch (err: any) {
+      console.error('Editor image upload failed:', err);
+      alert(`Haikuweza kupakia picha: ${err?.message || 'Hitilafu ya mtandao.'}`);
     } finally {
       target.value = '';
     }
@@ -662,34 +648,19 @@ const { initialArticle = null, supabaseUrl, supabaseKey } = Astro.props;
   async function uploadAndInsertImageFile(file: File) {
     if (!file.type.startsWith('image/')) return;
     setStatusSaving();
-    const cleanName = `${Date.now()}_${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
 
     try {
-      const res = await fetch(`${supabaseUrl}/storage/v1/object/article-images/${cleanName}`, {
-        method: 'POST',
-        headers: {
-          'apikey': supabaseKey,
-          'Authorization': `Bearer ${supabaseKey}`,
-          'Content-Type': file.type || 'application/octet-stream',
-        },
-        body: file,
-      });
-
-      if (res.ok) {
-        const publicUrl = `${supabaseUrl}/storage/v1/object/public/article-images/${cleanName}`;
-        editor.chain().focus().setImage({ src: publicUrl }).run();
-        scheduleAutosave();
-      } else {
-        // Fallback to Data URL if offline
-        const reader = new FileReader();
-        reader.onload = (e) => {
-          const result = e.target?.result as string;
-          if (result) editor.chain().focus().setImage({ src: result }).run();
-        };
-        reader.readAsDataURL(file);
-      }
+      const { url: publicUrl } = await uploadToSupabaseBucket(supabaseUrl, supabaseKey, 'article-images', file);
+      editor.chain().focus().setImage({ src: publicUrl }).run();
+      scheduleAutosave();
     } catch (err) {
-      console.error(err);
+      console.error('Paste image upload failed, using local fallback:', err);
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const result = e.target?.result as string;
+        if (result) editor.chain().focus().setImage({ src: result }).run();
+      };
+      reader.readAsDataURL(file);
     }
   }
 
@@ -918,38 +889,22 @@ const { initialArticle = null, supabaseUrl, supabaseKey } = Astro.props;
     if (!file) return;
 
     if (publishUploadLabel) publishUploadLabel.textContent = 'Inapakia...';
-    const cleanName = `${Date.now()}_${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
 
     try {
-      const res = await fetch(`${supabaseUrl}/storage/v1/object/article-images/${cleanName}`, {
-        method: 'POST',
-        headers: {
-          'apikey': supabaseKey,
-          'Authorization': `Bearer ${supabaseKey}`,
-          'Content-Type': file.type || 'application/octet-stream',
-        },
-        body: file,
-      });
-
-      if (res.ok) {
-        const publicUrl = `${supabaseUrl}/storage/v1/object/public/article-images/${cleanName}`;
-        if (publishImageUrlInput) publishImageUrlInput.value = publicUrl;
-        if (previewImageEl && previewPlaceholder) {
-          previewImageEl.src = publicUrl;
-          previewImageEl.classList.remove('hidden');
-          previewPlaceholder.classList.add('hidden');
-        }
-        if (publishUploadLabel) {
-          publishUploadLabel.textContent = 'Imepakiwa ✓';
-          setTimeout(() => { publishUploadLabel.textContent = 'Pakia Faili (Bucket)'; }, 2000);
-        }
-      } else {
-        alert('Haikuweza kupakia picha kwenye bucket.');
-        if (publishUploadLabel) publishUploadLabel.textContent = 'Jaribu Tena';
+      const { url: publicUrl } = await uploadToSupabaseBucket(supabaseUrl, supabaseKey, 'article-images', file);
+      if (publishImageUrlInput) publishImageUrlInput.value = publicUrl;
+      if (previewImageEl && previewPlaceholder) {
+        previewImageEl.src = publicUrl;
+        previewImageEl.classList.remove('hidden');
+        previewPlaceholder.classList.add('hidden');
       }
-    } catch (err) {
-      console.error(err);
-      alert('Hitilafu ya mtandao wakati wa kupakia.');
+      if (publishUploadLabel) {
+        publishUploadLabel.textContent = 'Imepakiwa ✓';
+        setTimeout(() => { publishUploadLabel.textContent = 'Pakia Faili (Bucket)'; }, 2000);
+      }
+    } catch (err: any) {
+      console.error('Cover image upload failed:', err);
+      alert(`Haikuweza kupakia picha: ${err?.message || 'Hitilafu ya mtandao.'}`);
       if (publishUploadLabel) publishUploadLabel.textContent = 'Jaribu Tena';
     } finally {
       target.value = '';

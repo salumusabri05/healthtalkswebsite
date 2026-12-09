@@ -222,12 +222,14 @@ const supabaseKey = import.meta.env.PUBLIC_SUPABASE_ANON_KEY || import.meta.env.
       const cleanName = `${Date.now()}_${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
 
       try {
+        const authToken = window.htGetAuthToken ? await window.htGetAuthToken(supabaseUrl, supabaseKey) : supabaseKey;
         const res = await fetch(`${supabaseUrl}/storage/v1/object/feature-images/${cleanName}`, {
           method: 'POST',
           headers: {
             'apikey': supabaseKey,
-            'Authorization': `Bearer ${supabaseKey}`,
+            'Authorization': `Bearer ${authToken}`,
             'Content-Type': file.type || 'application/octet-stream',
+            'x-upsert': 'true',
           },
           body: file,
         });
@@ -239,7 +241,8 @@ const supabaseKey = import.meta.env.PUBLIC_SUPABASE_ANON_KEY || import.meta.env.
           uploadLabel.textContent = 'Imepakiwa ✓';
           setTimeout(() => { uploadLabel.textContent = 'Pakia Faili'; }, 2000);
         } else {
-          alert('Haikuweza kupakia picha kwenye feature-images bucket.');
+          const err = await res.json().catch(() => ({}));
+          alert(`Haikuweza kupakia picha kwenye feature-images bucket: ${err.message || res.statusText}`);
           uploadLabel.textContent = 'Jaribu Tena';
         }
       } catch (err) {

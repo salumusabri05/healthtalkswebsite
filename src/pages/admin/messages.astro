@@ -321,12 +321,14 @@ const resendApiKey = import.meta.env.RESEND_API_KEY || '';
       const cleanName = `${Date.now()}_${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
 
       try {
+        const authToken = window.htGetAuthToken ? await window.htGetAuthToken(supabaseUrl, supabaseKey) : supabaseKey;
         const res = await fetch(`${supabaseUrl}/storage/v1/object/announcements/${cleanName}`, {
           method: 'POST',
           headers: {
             'apikey': supabaseKey,
-            'Authorization': `Bearer ${supabaseKey}`,
+            'Authorization': `Bearer ${authToken}`,
             'Content-Type': file.type || 'application/octet-stream',
+            'x-upsert': 'true',
           },
           body: file,
         });
@@ -338,7 +340,8 @@ const resendApiKey = import.meta.env.RESEND_API_KEY || '';
           replyUploadLabel.textContent = 'Imepakiwa ✓';
           setTimeout(() => { replyUploadLabel.textContent = 'Badilisha Picha'; }, 2000);
         } else {
-          alert('Haikuweza kupakia picha.');
+          const err = await res.json().catch(() => ({}));
+          alert(`Haikuweza kupakia picha: ${err.message || res.statusText}`);
           replyUploadLabel.textContent = 'Jaribu Tena';
         }
       } catch (err) {

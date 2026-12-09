@@ -341,12 +341,14 @@ const activeSubscribers = subscribers.filter(s => s.is_active);
       const cleanName = `${Date.now()}_${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
 
       try {
+        const authToken = window.htGetAuthToken ? await window.htGetAuthToken(supabaseUrl, supabaseKey) : supabaseKey;
         const res = await fetch(`${supabaseUrl}/storage/v1/object/announcements/${cleanName}`, {
           method: 'POST',
           headers: {
             'apikey': supabaseKey,
-            'Authorization': `Bearer ${supabaseKey}`,
+            'Authorization': `Bearer ${authToken}`,
             'Content-Type': file.type || 'application/octet-stream',
+            'x-upsert': 'true',
           },
           body: file,
         });
@@ -358,7 +360,8 @@ const activeSubscribers = subscribers.filter(s => s.is_active);
           broadcastUploadLabel.textContent = 'Imepakiwa ✓';
           setTimeout(() => { broadcastUploadLabel.textContent = 'Badilisha Picha'; }, 2000);
         } else {
-          alert('Haikuweza kupakia picha kwenye Supabase storage.');
+          const err = await res.json().catch(() => ({}));
+          alert(`Haikuweza kupakia picha kwenye Supabase storage: ${err.message || res.statusText}`);
           broadcastUploadLabel.textContent = 'Jaribu Tena';
         }
       } catch (err) {

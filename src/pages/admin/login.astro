@@ -187,6 +187,8 @@ const supabaseKey = import.meta.env.PUBLIC_SUPABASE_ANON_KEY || import.meta.env.
             localStorage.setItem('healthtalks_admin_session', JSON.stringify({
               user: data.user,
               token: data.access_token,
+              refresh_token: data.refresh_token,
+              expires_at: data.expires_at,
               timestamp: Date.now()
             }));
             window.location.href = '/admin';
