@@ -103,7 +103,7 @@ const supabaseKey = import.meta.env.PUBLIC_SUPABASE_ANON_KEY || '';
             </div>
           </div>
 
-          {/* Remember me */}
+          {/* Remember me & Forgot Password */}
           <div class="flex items-center justify-between">
             <label class="flex items-center gap-2 cursor-pointer">
               <input
@@ -114,6 +114,13 @@ const supabaseKey = import.meta.env.PUBLIC_SUPABASE_ANON_KEY || '';
               />
               <span class="text-xs font-medium text-text-muted">Kumbuka kifaa hiki</span>
             </label>
+
+            <a
+              href="/admin/forgot-password"
+              class="text-xs font-bold text-dark-green hover:text-accent transition"
+            >
+              Umesahau nenosiri?
+            </a>
           </div>
 
           {/* Submit */}
