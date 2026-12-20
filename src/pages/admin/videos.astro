@@ -403,12 +403,13 @@ const supabaseKey = import.meta.env.PUBLIC_SUPABASE_ANON_KEY || import.meta.env.
           : `${supabaseUrl}/rest/v1/featured_videos`;
         const method = id ? 'PATCH' : 'POST';
 
+        const authToken = window.htGetAuthToken ? await window.htGetAuthToken(supabaseUrl, supabaseKey) : supabaseKey;
         const res = await fetch(endpoint, {
           method,
           headers: {
             'Content-Type': 'application/json',
             'apikey': supabaseKey,
-            'Authorization': `Bearer ${supabaseKey}`,
+            'Authorization': `Bearer ${authToken}`,
             'Prefer': 'return=representation',
           },
           body: JSON.stringify(payload),
@@ -435,11 +436,12 @@ const supabaseKey = import.meta.env.PUBLIC_SUPABASE_ANON_KEY || import.meta.env.
         if (!confirm(`Je, una uhakika unataka kufuta video "${title}"?`)) return;
 
         try {
+          const authToken = window.htGetAuthToken ? await window.htGetAuthToken(supabaseUrl, supabaseKey) : supabaseKey;
           const res = await fetch(`${supabaseUrl}/rest/v1/featured_videos?id=eq.${id}`, {
             method: 'DELETE',
             headers: {
               'apikey': supabaseKey,
-              'Authorization': `Bearer ${supabaseKey}`,
+              'Authorization': `Bearer ${authToken}`,
             },
           });
           if (res.ok) {
@@ -619,11 +621,12 @@ const supabaseKey = import.meta.env.PUBLIC_SUPABASE_ANON_KEY || import.meta.env.
       const allFiles = [];
 
       async function scan(currentPrefix) {
+        const authToken = window.htGetAuthToken ? await window.htGetAuthToken(supabaseUrl, supabaseKey) : supabaseKey;
         const res = await fetch(`${supabaseUrl}/storage/v1/object/list/${bucket}`, {
           method: 'POST',
           headers: {
             'apikey': supabaseKey,
-            'Authorization': `Bearer ${supabaseKey}`,
+            'Authorization': `Bearer ${authToken}`,
             'Content-Type': 'application/json',
           },
           body: JSON.stringify({

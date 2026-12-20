@@ -169,12 +169,13 @@ const supabaseKey = import.meta.env.PUBLIC_SUPABASE_ANON_KEY || import.meta.env.
       if (!name) return;
 
       try {
+        const authToken = window.htGetAuthToken ? await window.htGetAuthToken(supabaseUrl, supabaseKey) : supabaseKey;
         const res = await fetch(`${supabaseUrl}/rest/v1/tags`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
             'apikey': supabaseKey,
-            'Authorization': `Bearer ${supabaseKey}`,
+            'Authorization': `Bearer ${authToken}`,
           },
           body: JSON.stringify({
             name,
@@ -187,7 +188,8 @@ const supabaseKey = import.meta.env.PUBLIC_SUPABASE_ANON_KEY || import.meta.env.
           alert('Lebo imehifadhiwa!');
           window.location.reload();
         } else {
-          alert('Haikuweza kuhifadhi. Huenda lebo hii tayari ipo.');
+          const err = await res.json().catch(() => ({}));
+          alert(`Haikuweza kuhifadhi: ${err.message || 'Huenda lebo hii tayari ipo.'}`);
         }
       } catch (err) {
         console.error(err);
@@ -203,11 +205,12 @@ const supabaseKey = import.meta.env.PUBLIC_SUPABASE_ANON_KEY || import.meta.env.
         if (!confirm(`Je, una uhakika unataka kufuta lebo "${name}"?`)) return;
 
         try {
+          const authToken = window.htGetAuthToken ? await window.htGetAuthToken(supabaseUrl, supabaseKey) : supabaseKey;
           const res = await fetch(`${supabaseUrl}/rest/v1/tags?id=eq.${id}`, {
             method: 'DELETE',
             headers: {
               'apikey': supabaseKey,
-              'Authorization': `Bearer ${supabaseKey}`,
+              'Authorization': `Bearer ${authToken}`,
             },
           });
           if (res.ok) {

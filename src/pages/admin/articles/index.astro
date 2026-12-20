@@ -200,18 +200,20 @@ const supabaseKey = import.meta.env.PUBLIC_SUPABASE_ANON_KEY || import.meta.env.
         }
 
         try {
+          const authToken = window.htGetAuthToken ? await window.htGetAuthToken(supabaseUrl, supabaseKey) : supabaseKey;
           const res = await fetch(`${supabaseUrl}/rest/v1/articles?id=eq.${id}`, {
             method: 'DELETE',
             headers: {
               'apikey': supabaseKey,
-              'Authorization': `Bearer ${supabaseKey}`,
+              'Authorization': `Bearer ${authToken}`,
             },
           });
 
           if (res.ok) {
             document.querySelector(`tr[data-id="${id}"]`)?.remove();
           } else {
-            alert('Haikuweza kufuta makala.');
+            const err = await res.json().catch(() => ({}));
+            alert(`Haikuweza kufuta makala: ${err.message || res.statusText}`);
           }
         } catch (err) {
           console.error(err);

@@ -307,12 +307,13 @@ const supabaseKey = import.meta.env.PUBLIC_SUPABASE_ANON_KEY || import.meta.env.
           : `${supabaseUrl}/rest/v1/features`;
         const method = id ? 'PATCH' : 'POST';
 
+        const authToken = window.htGetAuthToken ? await window.htGetAuthToken(supabaseUrl, supabaseKey) : supabaseKey;
         const res = await fetch(endpoint, {
           method,
           headers: {
             'Content-Type': 'application/json',
             'apikey': supabaseKey,
-            'Authorization': `Bearer ${supabaseKey}`,
+            'Authorization': `Bearer ${authToken}`,
           },
           body: JSON.stringify(payload),
         });
@@ -321,7 +322,8 @@ const supabaseKey = import.meta.env.PUBLIC_SUPABASE_ANON_KEY || import.meta.env.
           alert('Kipengele kimehifadhiwa!');
           window.location.reload();
         } else {
-          alert('Haikuweza kuhifadhi.');
+          const err = await res.json().catch(() => ({}));
+          alert(`Haikuweza kuhifadhi: ${err.message || res.statusText}`);
         }
       } catch (err) {
         console.error(err);
@@ -337,11 +339,12 @@ const supabaseKey = import.meta.env.PUBLIC_SUPABASE_ANON_KEY || import.meta.env.
         if (!confirm(`Je, una uhakika unataka kufuta kipengele "${title}"?`)) return;
 
         try {
+          const authToken = window.htGetAuthToken ? await window.htGetAuthToken(supabaseUrl, supabaseKey) : supabaseKey;
           const res = await fetch(`${supabaseUrl}/rest/v1/features?id=eq.${id}`, {
             method: 'DELETE',
             headers: {
               'apikey': supabaseKey,
-              'Authorization': `Bearer ${supabaseKey}`,
+              'Authorization': `Bearer ${authToken}`,
             },
           });
           if (res.ok) {

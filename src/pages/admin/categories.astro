@@ -254,12 +254,13 @@ const supabaseKey = import.meta.env.PUBLIC_SUPABASE_ANON_KEY || import.meta.env.
       };
 
       try {
+        const authToken = window.htGetAuthToken ? await window.htGetAuthToken(supabaseUrl, supabaseKey) : supabaseKey;
         const res = await fetch(`${supabaseUrl}/rest/v1/categories`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
             'apikey': supabaseKey,
-            'Authorization': `Bearer ${supabaseKey}`,
+            'Authorization': `Bearer ${authToken}`,
             'Prefer': 'return=representation'
           },
           body: JSON.stringify(payload)
@@ -290,11 +291,12 @@ const supabaseKey = import.meta.env.PUBLIC_SUPABASE_ANON_KEY || import.meta.env.
 
         btn.disabled = true;
         try {
+          const authToken = window.htGetAuthToken ? await window.htGetAuthToken(supabaseUrl, supabaseKey) : supabaseKey;
           const res = await fetch(`${supabaseUrl}/rest/v1/categories?id=eq.${id}`, {
             method: 'DELETE',
             headers: {
               'apikey': supabaseKey,
-              'Authorization': `Bearer ${supabaseKey}`
+              'Authorization': `Bearer ${authToken}`
             }
           });
 
