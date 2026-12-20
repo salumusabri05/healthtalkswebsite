@@ -255,13 +255,13 @@ const supabaseKey = import.meta.env.PUBLIC_SUPABASE_ANON_KEY || import.meta.env.
 
       try {
         const authToken = window.htGetAuthToken ? await window.htGetAuthToken(supabaseUrl, supabaseKey) : supabaseKey;
-        const res = await fetch(`${supabaseUrl}/rest/v1/categories`, {
+        const res = await fetch(`${supabaseUrl}/rest/v1/categories?on_conflict=slug`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
             'apikey': supabaseKey,
             'Authorization': `Bearer ${authToken}`,
-            'Prefer': 'return=representation'
+            'Prefer': 'resolution=merge-duplicates,return=representation'
           },
           body: JSON.stringify(payload)
         });

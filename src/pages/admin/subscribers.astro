@@ -481,15 +481,16 @@ const activeSubscribers = subscribers.filter(s => s.is_active);
 
       try {
         const authToken = window.htGetAuthToken ? await window.htGetAuthToken(supabaseUrl, supabaseKey) : supabaseKey;
-        const res = await fetch(`${supabaseUrl}/rest/v1/newsletter_subscribers`, {
+        const res = await fetch(`${supabaseUrl}/rest/v1/newsletter_subscribers?on_conflict=email`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
             'apikey': supabaseKey,
             'Authorization': `Bearer ${authToken}`,
+            'Prefer': 'resolution=merge-duplicates,return=representation',
           },
           body: JSON.stringify({
-            email,
+            email: email.toLowerCase(),
             name: name || null,
             is_active: true,
             source: 'Admin Portal',
